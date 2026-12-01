@@ -99,7 +99,7 @@ button.danger{background:#fff;border-color:#e5b4b4;color:var(--alarm)}
   <aside class="panel">
     <div>
       <h1>普利珠組立自動化工作站</h1>
-      <div class="sub">產能拆分版 · 一台拆為兩台獨立單元 · 單位 mm<br>每台機框 1800×1600×H2420 · 台面 H920 · 兩機間走道 400<br>A 機取消龍門與旋轉料塔，進出料改為台車升降塔</div>
+      <div class="sub">產能拆分版 · 一台拆為兩台獨立單元 · 單位 mm<br>每台機框 1800×1600×H2420 · 台面 H920 · 兩機間走道 400<br>A 機取消龍門與旋轉料塔，進出料改為台車升降塔；B 機出料改為台車升降塔</div>
     </div>
     <div class="row">
       <button class="primary" id="bAll">兩台全部啟動</button>
@@ -115,13 +115,13 @@ button.danger{background:#fff;border-color:#e5b4b4;color:var(--alarm)}
     <ol class="flow">
       <li>A 機進料：小台車載 6 盤滿料（3×3）推入升降塔底部，兩側伺服滑台把最上層頂升到中層，橫移滑台送到作業區。</li>
       <li>A 機上料：專屬機器人由作業區料盤取料；取完的空盤橫移回塔，頂升存到上方空盤區，再頂下一盤。台車料盤全部作業完後，兩側伺服滑台把上方空盤逐層放回小台車，整車推出，再推入新的滿料台車。</li>
-      <li>A 機出料（循環相反）：台車載空盤推入，空盤頂升橫移到出料作業區，機器人放入成品，裝滿後回塔頂升存到上方滿盤區；台車空盤用完後，滿盤逐層放回台車整車推出。</li>
+      <li>A 機出料（循環相反）：台車載 5 個空箱推入，空箱頂升橫移，先在翠盤站放底層翠盤，到作業區收第 1 層 9 顆；回翠盤站放中間翠盤，再收第 2 層 9 顆。滿箱回塔存到上方，台車空箱用完後滿箱逐層放回台車推出。</li>
+      <li>B 機出料：同樣為台車升降塔，空盤頂升橫移收料，滿盤存上方，用完後逐層放回台車推出（蓋板單層，不放翠盤）。</li>
       <li>B 機進料：側抽屜補入蓋板料盤，龍門 XYZ 疊放到旋轉料塔，專屬機器人由料塔頂端取料。</li>
       <li>機器人把料放進分度盤載入位。</li>
       <li>震動盤供料，取放模組置入（A：軸承 Ø30×12；B：C 扣 Ø45）。</li>
       <li>伺服壓入，接著高度量測、CCD 外觀檢測，判定 OK／NG。</li>
       <li>機器人下料：OK 放該機的出料成品盤，NG 放該機的 NG 箱。</li>
-      <li>成品盤滿盤後經後方滑軌送出，堆疊 5 層後由人員取出。</li>
     </ol>
   </aside>
 </div>
@@ -181,16 +181,15 @@ const UNITDEF=[
 ];
 const SDEF={
   tin:['進料台車升降塔',u=>'台車 6 盤滿料 · 兩側伺服頂升 · 橫移至作業區 · 空盤暫存上方 · 作業完放回台車推出',[-1150,1500,-330]],
-  tout:['出料台車升降塔 / NG 箱',u=>'台車 6 空盤 · 頂升橫移至作業區 · 滿盤暫存上方 · 放回台車推出 · NG 箱 2×3',[500,1500,-1150]],
+  tout:['出料台車升降塔 / NG 箱',u=>u.kind==='pulley'?'台車 5 空箱 · 每箱 2 層 × 9 顆 · 底層與中間放翠盤 · 滿箱放回台車推出 · NG 箱 2×3':'台車 6 空盤 · 頂升橫移至作業區 · 滿盤放回台車推出 · NG 箱 2×3',[500,1500,-1150]],
   drawer:['進料箱抽屜',u=>`2×4 進料盤 · ${KIND[u.kind].name}原料 · 人員補料`,[-1050,1050,0]],
   gantry:['龍門 XYZ 取放',u=>'X 2200 / Y 1400 / Z 1100 · 平行夾爪',[-600,1950,-200]],
   mag:['旋轉料塔',u=>`5 柱 × ${KIND[u.kind].stack} 顆 · 72° 分度`,[-450,1150,-380]],
   robot:[u=>`${u.key} 機專屬六軸機器人`,u=>'臂展 1040 · 本機上下料 · OK/NG 分流',[0,1450,-60]],
   index:['分度盤 · 壓入 · 量測 · CCD',u=>'6 工位 60° · 伺服壓入 · 高度量測 · 外觀檢測',[120,1200,390]],
   feed:[u=>`震動盤 · ${FEED[u.feed].name}供料`,u=>'Ø450 震動盤 · 線性送料 · 取放模組',[-480,1250,390]],
-  out:['出料箱 · 成品堆疊 / NG 箱',u=>'3×4 成品盤 · 堆疊 5 層 · NG 箱 2×3',[500,1150,-700]],
 };
-const ROLES={pulley:['tin','robot','index','feed','tout'], cover:['drawer','gantry','mag','robot','index','feed','out']};
+const ROLES={pulley:['tin','robot','index','feed','tout'], cover:['drawer','gantry','mag','robot','index','feed','tout']};
 const sim={linked:true,speed:1,time:0};
 const S={}; const stations=[];
 for(const u of UNITDEF){
@@ -235,7 +234,7 @@ const mat={
   orange:M(0xd8641c,{r:0.5}), green:M(0x22916a,{r:0.5,side:THREE.DoubleSide}), cream:M(0xdfe6dc,{r:0.8}),
   disk:M(0xc9d0d8,{m:0.3,r:0.5}), idx:M(0x2c2f34,{r:0.55}), white:M(0xf4f5f7,{r:0.6}),
   pulley:M(0xd9dde3,{m:0.75,r:0.28,side:THREE.DoubleSide}), cover:M(0x9fb2c8,{m:0.6,r:0.35,side:THREE.DoubleSide}),
-  seal:M(0x2b58d8,{r:0.4}), brg:M(0x9aa1aa,{m:0.85,r:0.3}), clip:M(0xc98b2b,{m:0.6,r:0.35}),
+  seal:M(0x2b58d8,{r:0.4}), jade:M(0x3aa889,{r:0.6}), brg:M(0x9aa1aa,{m:0.85,r:0.3}), clip:M(0xc98b2b,{m:0.6,r:0.35}),
   plateA:M(0x1f4fbf,{r:0.5}), plateB:M(0x0f7d6e,{r:0.5}),
 };
 function mesh(g,m,p,x=0,y=0,z=0){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; p.add(o); return o; }
@@ -264,10 +263,10 @@ function removePart(p){ if(p&&p.parent) p.parent.remove(p); }
 function hold(tip,part,yOff){ tip.attach(part); part.position.set(0,-yOff,0); part.rotation.set(0,0,0); }
 
 /* trays */
-function makeTray(w,d,cols,rows,px,pz,m=mat.blue,md=mat.blueD){
+function makeTray(w,d,cols,rows,px,pz,m=mat.blue,md=mat.blueD,wh=52){
   const g=new THREE.Group(); boxB(g,w,8,d,m,0,0,0);
-  boxB(g,w,52,8,m,0,8,-d/2+4); boxB(g,w,52,8,m,0,8,d/2-4); boxB(g,8,52,d-16,m,-w/2+4,8,0); boxB(g,8,52,d-16,m,w/2-4,8,0);
-  boxB(g,w*0.35,10,2,md,0,40,-d/2-1); boxB(g,w*0.35,10,2,md,0,40,d/2+1);
+  boxB(g,w,wh,8,m,0,8,-d/2+4); boxB(g,w,wh,8,m,0,8,d/2-4); boxB(g,8,wh,d-16,m,-w/2+4,8,0); boxB(g,8,wh,d-16,m,w/2-4,8,0);
+  boxB(g,w*0.35,10,2,md,0,wh-12,-d/2-1); boxB(g,w*0.35,10,2,md,0,wh-12,d/2+1);
   const slots=[];
   for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const x=(c-(cols-1)/2)*px, z=(r-(rows-1)/2)*pz; cylB(g,30,2,md,x,8,z,20); slots.push({p:new V3(x,10,z),part:null}); }
   return {group:g,slots};
@@ -318,19 +317,10 @@ function buildUnit(def){
     U.drawer={root,tray,xWork:-1050,xOut:-1430,state:'in',gLock:false};
   }
 
-  /* output box: pulley unit = cart lift tower; cover unit = OK tray shuttle + back stacker. Both have an NG box */
-  if(U.kind==='pulley') U.tout=buildTower(U,R,{x:500,z:-1150,rot:-Math.PI/2,D:1030,mode:'out'});
-  else {
-    const cx=500;
-    legTable(R,cx,-1080,460,500);
-    for(const dx of[-175,175]) boxB(R,22,26,1150,mat.orange,cx+dx,TOP,-700);
-    for(const dx of[-205,205]) for(const dz of[-250,250]) boxB(R,44,520,44,mat.alu,cx+dx,TOP,-1080+dz);
-    boxB(R,454,30,30,mat.alu,cx,TOP+490,-1330); boxB(R,454,30,30,mat.alu,cx,TOP+490,-830);
-    const tray=makeTray(330,430,3,4,95,95); tray.group.position.set(cx,TOP+30,-120); R.add(tray.group);
-    const stack=[];
-    for(let i=0;i<2;i++){ const t=makeTray(330,430,3,4,95,95); fillTray(U,t,'ok'); t.group.position.set(cx,TOP+100+70*i,-1080); R.add(t.group); stack.unshift(t); }
-    U.out={tray,stack,cap:12,count:0,state:'ready',robotBusy:false,cx};
-  }
+  /* output: cart lift tower for both units (pulley boxes hold 2 layers with jade separator sheets); NG box */
+  U.tout = U.kind==='pulley'
+    ? buildTower(U,R,{x:500,z:-1150,rot:-Math.PI/2,D:1030,mode:'out',PIT:110,N:5,wall:100,sep:true,sepX:520})
+    : buildTower(U,R,{x:500,z:-1150,rot:-Math.PI/2,D:1030,mode:'out'});
   {
     boxB(R,250,24,350,mat.dark,560,TOP,350);
     const ng=makeTray(230,330,2,3,100,100,mat.red,mat.redD); ng.group.position.set(560,TOP+24,350); R.add(ng.group);
@@ -443,43 +433,71 @@ function buildUnit(def){
 /* cart lift tower (pulley unit). Local frame: +x points from the tower to the work area.
    Cart with a stack of trays rolls in at the bottom; two side servo slides lift the top tray to the middle level;
    a cross slide carries it to the work area; after work it returns and is lifted into the upper store. */
-const TW={W:310,MID:TOP+120,PIT:60,CART:200,N:6};
+const TW={W:310,MID:TOP+120,CART:200};
 TW.UP=TW.MID+150;
 function buildTower(U,R,o){
-  const {W,MID,PIT,CART,UP}=TW;
+  const {W,MID,CART,UP}=TW, PIT=o.PIT||60, N=o.N||6, wall=o.wall||52, H=UP+N*PIT+130;
   const G=new THREE.Group(); G.position.set(o.x,0,o.z); G.rotation.y=o.rot; R.add(G);
-  for(const sx of[-1,1]) for(const sz of[-1,1]) boxB(G,50,1800,50,mat.alu,sx*215,0,sz*215);
-  for(const sz of[-1,1]) { boxB(G,480,40,40,mat.alu,0,1800,sz*215); boxB(G,480,40,40,mat.alu,0,UP-70,sz*215); }
-  for(const sx of[-1,1]) boxB(G,40,40,480,mat.alu,sx*215,1800,0);
+  for(const sx of[-1,1]) for(const sz of[-1,1]) boxB(G,50,H,50,mat.alu,sx*215,0,sz*215);
+  for(const sz of[-1,1]) { boxB(G,480,40,40,mat.alu,0,H,sz*215); boxB(G,480,40,40,mat.alu,0,UP-70,sz*215); }
+  for(const sx of[-1,1]) boxB(G,40,40,480,mat.alu,sx*215,H,0);
   boxB(G,40,40,480,mat.alu,215,UP-70,0);
-  for(const sz of[-1,1]) boxB(G,900,14,30,mat.orange,-300,0,sz*150);           // cart floor guides
-  for(const sz of[-1,1]) for(const dx of[-1,1]) boxB(G,30,40,40,mat.dark,dx*60,UP-30,sz*(W/2+8)); // upper store latches
-  // two side servo slides + pawl carriage
-  for(const sz of[-1,1]) { boxB(G,90,1500,70,mat.dark,0,150,sz*275); cylB(G,34,90,mat.black,0,1650,sz*275,20); }
+  for(const sz of[-1,1]) boxB(G,900,14,30,mat.orange,-300,0,sz*150);
+  for(const sz of[-1,1]) for(const dx of[-1,1]) boxB(G,30,40,40,mat.dark,dx*60,UP-30,sz*(W/2+8));
+  for(const sz of[-1,1]) { boxB(G,90,H-300,70,mat.dark,0,150,sz*275); cylB(G,34,90,mat.black,0,H-150,sz*275,20); }
   const L=new THREE.Group(); G.add(L);
   for(const sz of[-1,1]) { boxB(L,120,90,50,mat.steel,0,-60,sz*250); boxB(L,160,22,90,mat.yellow,0,-22,sz*(W/2+40)); }
-  // cross slide to the work area
   boxB(G,o.D+320,24,50,mat.dark,o.D/2,MID-60,-120); boxB(G,o.D+320,24,50,mat.dark,o.D/2,MID-60,120);
   boxB(G,40,MID-60,40,mat.alu,o.D+140,0,0);
   const C=new THREE.Group(); G.add(C);
   for(const sz of[-1,1]) boxB(C,280,22,40,mat.steel,0,-34,sz*120);
   boxB(C,60,40,300,mat.dark,-150,-60,0);
-  // cart
   const cart=new THREE.Group(); G.add(cart);
   boxB(cart,400,24,380,mat.dark,0,CART-24,0); boxB(cart,360,40,40,mat.alu,0,CART-60,0);
   for(const sx of[-1,1]) for(const sz of[-1,1]){ const w=mesh(new THREE.CylinderGeometry(38,38,30,20),mat.black,cart,sx*150,38,sz*150); w.rotation.x=Math.PI/2; boxB(cart,30,90,30,mat.steel,sx*150,60,sz*150); }
   boxB(cart,24,780,24,mat.steel,-215,CART,-150); boxB(cart,24,780,24,mat.steel,-215,CART,150); boxB(cart,24,24,324,mat.steel,-215,CART+780,0);
-  const T={G,L,C,cart,D:o.D,mode:o.mode,cartTrays:[],up:[],work:null,state:'idle',robotBusy:false,ly:MID-40,cx:0};
+  const T={G,L,C,cart,D:o.D,mode:o.mode,PIT,N,wall,UP,sep:!!o.sep,sepX:o.sepX||0,layers:o.sep?2:1,
+    cartTrays:[],up:[],work:null,state:'idle',robotBusy:false,ly:MID-40,cx:0};
   L.position.y=T.ly;
-  loadCart(U,T,TW.N-1);
-  // first tray already at the work area
-  const w=makeTray(W,W,3,3,95,95); if(o.mode==='in') fillTray(U,w,'raw'); G.add(w.group); w.group.position.set(o.D,MID,0);
+  if(o.sep){
+    // jade separator magazine above the cross slide, with a vacuum head that pulls the bottom sheet down into the box
+    const mx=o.sepX, MB=MID+260;
+    for(const dx of[-1,1]) for(const dz of[-1,1]) boxB(G,30,MB+260-(MID-60),30,mat.alu,mx+dx*175,MID-60,dz*175);
+    for(const dz of[-1,1]) boxB(G,380,30,30,mat.alu,mx,MB+260,dz*175);
+    for(const dx of[-1,1]) for(const dz of[-1,1]) boxB(G,16,220,16,mat.steel,mx+dx*152,MB,dz*152);
+    for(const dx of[-1,1]) boxB(G,20,10,60,mat.dark,mx+dx*140,MB-10,0);
+    T.sepVis=[]; for(let i=0;i<24;i++){ const m=boxB(G,296,4,296,mat.jade,mx,MB+i*6,0); T.sepVis.push(m); }
+    T.sepLeft=24; T.MB=MB;
+    const head=new THREE.Group(); G.add(head); head.position.set(mx,MID+200,0);
+    boxB(head,270,12,270,mat.dark,0,0,0); for(const dx of[-1,1]) for(const dz of[-1,1]) cylB(head,14,10,mat.black,dx*100,-6,dz*100,12);
+    boxB(head,30,60,30,mat.steel,0,12,0); boxB(G,80,40,80,mat.dark,mx,MB+290,0);
+    const rod=boxB(G,24,1,24,mat.steel,mx,0,0); T.head=head; T.hy=MID+200; T.hrod=rod; setHead(T,T.hy);
+  }
+  loadCart(U,T,N-1);
+  const w=makeBox(T); if(o.mode==='in') fillTray(U,w,'raw'); G.add(w.group); w.group.position.set(o.D,MID,0);
+  if(T.sep){ addSep(T,w,10); }
   T.work=w; T.state='ready'; T.cx=o.D; C.position.set(o.D,MID,0);
   return T;
 }
-function loadCart(U,T,n=TW.N){
+function makeBox(T){ const t=makeTray(TW.W,TW.W,3,3,95,95,mat.blue,mat.blueD,T.wall); t.layer=0; t.extra=[]; setLayer(T,t,0); return t; }
+function setLayer(T,t,L){ t.layer=L; const y= T.sep?12+L*32:10; for(const s of t.slots){ if(s.part){ t.extra.push(s.part); s.part=null; } s.p.y=y; } }
+function addSep(T,t,y){ const m=new THREE.Mesh(new THREE.BoxGeometry(296,4,296),mat.jade); m.castShadow=m.receiveShadow=true; t.group.add(m); m.position.set(0,y,0); t.extra.push(m); return m; }
+function clearBox(T,t){ clearTray(t); for(const m of t.extra) removePart(m); t.extra=[]; setLayer(T,t,0); if(T.sep) addSep(T,t,10); }
+function setHead(T,y){ T.hy=y; T.head.position.y=y; const top=T.MB+290; T.hrod.scale.y=Math.max(1,top-(y+72)); T.hrod.position.y=(top+y+72)/2; }
+function loadCart(U,T,n=T.N){
   for(const t of T.cartTrays) T.cart.remove(t.group); T.cartTrays=[];
-  for(let i=0;i<n;i++){ const t=makeTray(TW.W,TW.W,3,3,95,95); if(T.mode==='in') fillTray(U,t,'raw'); T.cart.add(t.group); t.group.position.set(0,TW.CART+i*TW.PIT,0); T.cartTrays.push(t); }
+  for(let i=0;i<n;i++){ const t=makeBox(T); if(T.mode==='in') fillTray(U,t,'raw'); T.cart.add(t.group); t.group.position.set(0,TW.CART+i*T.PIT,0); T.cartTrays.push(t); }
+}
+async function placeSep(st,T,tr,yLocal){
+  if(T.sepLeft<=0){ st.status='翠盤用完 · 人員補翠盤'; await st.wait(1.5); T.sepLeft=24; T.sepVis.forEach(m=>m.visible=true); }
+  st.status= yLocal<20?'放置底層翠盤':'放置中間翠盤';
+  const y0=T.hy; await st.tween(0.35,k=>setHead(T,lerp(y0,T.MB-6,k)));
+  // take the bottom sheet; the stack drops one sheet
+  T.sepLeft--; T.sepVis[T.sepLeft].visible=false;
+  const sheet=new THREE.Mesh(new THREE.BoxGeometry(296,4,296),mat.jade); T.head.add(sheet); sheet.position.y=-8;
+  const yDst=TW.MID+yLocal+8; await st.tween(0.25+(T.MB-yDst)/700,k=>setHead(T,lerp(T.MB-6,yDst,k)));
+  tr.group.attach(sheet); sheet.position.set(0,yLocal,0); tr.extra.push(sheet);
+  await st.wait(0.1); await st.tween(0.3,k=>setHead(T,lerp(yDst,TW.MID+200,k)));
 }
 async function liftTo(st,T,y){ const y0=T.ly; if(Math.abs(y-y0)<1) return; await st.tween(0.15+Math.abs(y-y0)/900,k=>{ T.ly=lerp(y0,y,k); T.L.position.y=T.ly; }); }
 function fillPost(U,post,n){ const K=KIND[U.kind]; for(let i=0;i<n&&post.parts.length<K.stack;i++){ const p=makeWork(U.kind); post.anchor.add(p); p.position.set(0,post.parts.length*K.H,0); post.parts.push(p); } }
@@ -529,7 +547,7 @@ async function ppMove(st,F,x,y){ const x0=F.x,y0=F.y, d=Math.abs(x-x0)+Math.abs(
 
 /* ================= station programs ================= */
 async function towerProg(st,U,role){
-  const T=U[role], isIn=T.mode==='in', N=U.ng, {MID,UP,PIT,CART}=TW;
+  const T=U[role], isIn=T.mode==='in', N=U.ng, {MID,CART}=TW, UP=T.UP, PIT=T.PIT;
   while(true){
     if(!isIn && N.count>=N.cap && !N.robotBusy){
       N.state='emptying'; st.status='NG 箱滿 · 人員清空'; await st.wait(2); clearTray(N.tray); N.count=0; N.state='ready'; continue;
@@ -563,13 +581,30 @@ async function towerProg(st,U,role){
       T.cartTrays.pop(); T.G.attach(tr.group);
       st.status= isIn?'頂升滿料盤至中層':'頂升空盤至中層';
       await st.tween(0.25+(MID-y0)/700,k=>{ const y=lerp(y0,MID,k); tr.group.position.y=y; T.ly=y; T.L.position.y=y; });
-      st.status='橫移滑台送至作業區'; T.state='moving';
-      await st.tween(1.1,k=>{ T.cx=T.D*k; T.C.position.x=T.cx; tr.group.position.x=T.cx; });
+      T.state='moving';
+      if(T.sep){
+        st.status='橫移至翠盤站';
+        await st.tween(0.7,k=>{ T.cx=T.sepX*k; T.C.position.x=T.cx; tr.group.position.x=T.cx; });
+        await placeSep(st,T,tr,10);
+      }
+      st.status='橫移滑台送至作業區';
+      { const c0=T.cx; await st.tween(1.1,k=>{ T.cx=lerp(c0,T.D,k); T.C.position.x=T.cx; tr.group.position.x=T.cx; }); }
       T.work=tr; T.state='ready';
       await liftTo(st,T,MID-40);
       continue;
     }
     const filled=T.work.slots.filter(s=>s.part).length, cap=T.work.slots.length;
+    if(!isIn && filled>=cap && T.work.layer<T.layers-1){
+      await waitFor(st,'等待機器人離開作業區',()=>!T.robotBusy,()=>{ T.state='moving'; });
+      const tr=T.work;
+      st.status='第 1 層滿 · 橫移回翠盤站';
+      await st.tween(0.8,k=>{ T.cx=lerp(T.D,T.sepX,k); T.C.position.x=T.cx; tr.group.position.x=T.cx; });
+      setLayer(T,tr,tr.layer+1);
+      await placeSep(st,T,tr,42);
+      st.status='送回作業區放第 2 層';
+      await st.tween(0.8,k=>{ T.cx=lerp(T.sepX,T.D,k); T.C.position.x=T.cx; tr.group.position.x=T.cx; });
+      T.state='ready'; continue;
+    }
     const finished= isIn? filled===0 : filled>=cap;
     if(!finished){
       if(!need(U,'robot')){
@@ -579,12 +614,12 @@ async function towerProg(st,U,role){
         continue;
       }
       st.status= isIn?`作業區供料 · 剩 ${filled} 顆 · 台車 ${T.cartTrays.length} 盤 · 上方空盤 ${T.up.length}`
-                     :`作業區收料 ${filled}/${cap} · 台車 ${T.cartTrays.length} 盤 · 上方滿盤 ${T.up.length} · NG ${N.count}/${N.cap}`;
+                     :`作業區收料${T.sep?` 第 ${T.work.layer+1}/2 層`:''} ${filled}/${cap} · 台車 ${T.cartTrays.length} 盤 · 上方滿盤 ${T.up.length} · NG ${N.count}/${N.cap}`;
       await st.wait(0.3); continue;
     }
     await waitFor(st,'等待機器人離開作業區',()=>!T.robotBusy,()=>{ T.state='moving'; });
     const tr=T.work;
-    st.status= isIn?'空盤橫移回塔':'滿盤橫移回塔';
+    st.status= isIn?'空盤橫移回塔':(T.sep?'滿箱（2 層）橫移回塔':'滿盤橫移回塔');
     await st.tween(1.1,k=>{ T.cx=T.D*(1-k); T.C.position.x=T.cx; tr.group.position.x=T.cx; });
     await liftTo(st,T,MID);
     st.status= isIn?'頂升至上方空盤區':'頂升至上方滿盤區';
@@ -679,11 +714,11 @@ async function robotUnload(st,U,gated){
   await rMove(st,U,new V3(p.x,SAFE,p.z),1100); I.busy[5]=false;
   const u=part.userData, bad=u.ng||!u.item||!u.pressed;
   const tower= !bad && U.tout;
-  const T= bad?U.ng:(U.tout||U.out), outRole= U.tout?'tout':'out';
+  const T= bad?U.ng:U.tout, outRole='tout';
   st.status= bad?'放置 NG 箱':(tower?'放置出料作業區料盤':'放置出料成品盤');
   const trOf=()=> tower?T.work:T.tray;
   const space=()=> tower? (T.work&&T.work.slots.some(s=>!s.part)) : T.count<T.cap;
-  if(!need(U,outRole)&&T.state==='ready'&&!space()){ clearTray(trOf()); T.count=0; }
+  if(!need(U,outRole)&&T.state==='ready'&&!space()){ if(tower) clearBox(T,trOf()); else { clearTray(trOf()); T.count=0; } }
   await waitFor(st,bad?'等待 NG 箱清空':'等待出料空盤送達',()=>T.state==='ready'&&!T.robotBusy&&space(),()=>{ T.robotBusy=true; });
   const tr=trOf(), slot=tr.slots.find(s=>!s.part), sp=slotTop(U,tr,slot);
   await rGoto(st,U,sp); await rGrip(st,U,false);
@@ -793,32 +828,7 @@ async function feedProg(st,U){
     if(!gated) await st.wait(0.5);
   }
 }
-async function outProg(st,U){
-  const T=U.out, N=U.ng;
-  while(true){
-    if(N.count>=N.cap&&!N.robotBusy){
-      N.state='emptying'; st.status='NG 箱滿 · 人員清空'; await st.wait(2); clearTray(N.tray); N.count=0; N.state='ready'; continue;
-    }
-    if(T.count<T.cap){
-      if(!need(U,'robot')){ st.status=`模擬放料 ${T.count}/${T.cap}`; await st.wait(0.45);
-        if(!T.robotBusy&&T.state==='ready'){ const s=T.tray.slots.find(x=>!x.part); const p=makeFinished(U); T.tray.group.add(p); p.position.copy(s.p); s.part=p; T.count++; } continue; }
-      st.status=`收料中 ${T.count}/${T.cap} · NG ${N.count}/${N.cap}`; await st.wait(0.3); continue;
-    }
-    await waitFor(st,'等待機器人離開',()=>!T.robotBusy,()=>{ T.state='moving'; });
-    const g=T.tray.group;
-    st.status='滿盤送出'; await st.tween(1.6,k=>g.position.z=lerp(-120,-1080,k));
-    st.status='頂升入堆疊'; const ys=T.stack.map(t=>t.group.position.y);
-    await st.tween(0.6,k=>{ g.position.y=lerp(TOP+30,TOP+100,k); T.stack.forEach((t,i)=>t.group.position.y=ys[i]+70*k); });
-    T.stack.unshift(T.tray);
-    const nt=makeTray(330,430,3,4,95,95); nt.group.position.set(T.cx,TOP+30,-1080); U.root.add(nt.group); nt.group.scale.set(1,0.01,1);
-    st.status='空盤補入回送'; await st.tween(0.3,k=>nt.group.scale.y=Math.max(0.01,k));
-    T.tray=nt; T.count=0;
-    await st.tween(1.6,k=>nt.group.position.z=lerp(-1080,-120,k));
-    T.state='ready';
-    if(T.stack.length>=5){ st.status='堆疊滿 5 層 · 人員取出'; await st.wait(2.5); for(const t of T.stack) U.root.remove(t.group); T.stack=[]; }
-  }
-}
-const PROG={tin:st=>towerProg(st,UNITS[st.unit],'tin'),tout:st=>towerProg(st,UNITS[st.unit],'tout'),drawer:drawerProg,gantry:gantryProg,mag:magProg,robot:robotProg,index:indexProg,feed:feedProg,out:outProg};
+const PROG={tin:st=>towerProg(st,UNITS[st.unit],'tin'),tout:st=>towerProg(st,UNITS[st.unit],'tout'),drawer:drawerProg,gantry:gantryProg,mag:magProg,robot:robotProg,index:indexProg,feed:feedProg};
 
 /* ================= run control ================= */
 function resetAll(){
@@ -848,7 +858,7 @@ for(const u of UNITDEF){
   const sec=document.createElement('section'); sec.className='unit'; sec.dataset.u=u.key;
   sec.innerHTML=`<header><h2>${u.title}<span class="sm">${K.name} + ${F.name} · 專屬六軸機器人 · 壓入 · 量測 · CCD</span></h2>
     <div class="row"><button id="ur-${u.key}">本機啟動</button><button id="us-${u.key}">本機停止</button></div></header>
-    <div class="boxes"><b>進料箱：</b>${u.kind==='pulley'?'A1 進料台車升降塔：台車載 6 盤滿料推入，兩側伺服頂升、橫移至作業區，空盤暫存上方，作業完逐層放回台車推出（本機專用）':'B1 側抽屜 2×4，經龍門、旋轉料塔供料（本機專用）'}<br><b>出料箱：</b>${u.kind==='pulley'?'A5 出料台車升降塔：空盤台車推入，頂升橫移至作業區收料，滿盤暫存上方，逐層放回台車推出；NG 箱 2×3（本機專用）':'B7 成品盤 3×4 → 後方堆疊 5 層；NG 箱 2×3（本機專用）'}</div>
+    <div class="boxes"><b>進料箱：</b>${u.kind==='pulley'?'A1 進料台車升降塔：台車載 6 盤滿料推入，兩側伺服頂升、橫移至作業區，空盤暫存上方，作業完逐層放回台車推出（本機專用）':'B1 側抽屜 2×4，經龍門、旋轉料塔供料（本機專用）'}<br><b>出料箱：</b>${u.kind==='pulley'?'A5 出料台車升降塔：空箱台車推入，頂升橫移，先放底層翠盤，收第 1 層 9 顆，再放中間翠盤，收第 2 層 9 顆；滿箱暫存上方，逐層放回台車推出；NG 箱 2×3（本機專用）':'B7 出料台車升降塔：空盤台車推入，頂升橫移至作業區收料，滿盤暫存上方，逐層放回台車推出；NG 箱 2×3（本機專用）'}</div>
     <div class="stl"></div>`;
   const stl=sec.querySelector('.stl');
   for(const st of stations.filter(s=>s.unit===u.key)){
@@ -905,7 +915,7 @@ const cams={ iso:[[-4200,4300,5600],[0,1100,-100]], top:[[0,9000,60],[0,900,-150
   A:[[-3600,3300,3600],[-1100,1150,0]], B:[[3600,3300,3600],[1100,1150,0]] };
 let camTw=null;
 function flyTo(pos,tgt,dur=0.9){ camTw={p0:camera.position.clone(),t0:controls.target.clone(),p1:new V3(...pos),t1:new V3(...tgt),t:0,d:dur}; }
-function focus(st){ const u=UNITDEF.find(x=>x.key===st.unit), f=st.focusL, x=toWorldX(u,f[0]); flyTo([x+u.mx*-1500,f[1]+1500,f[2]+2300],[x,f[1],f[2]]); }
+function focus(st){ const u=UNITDEF.find(x=>x.key===st.unit), f=st.focusL, x=toWorldX(u,f[0]); const dz= st.role==='tout'?-2000:2300; flyTo([x+u.mx*-1500,f[1]+1300,f[2]+dz],[x,f[1]-300,f[2]+(st.role==='tout'?500:0)]); }
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{ const c=cams[b.dataset.cam]; flyTo(c[0],c[1]); });
 camera.position.set(...cams.iso[0]); controls.target.set(...cams.iso[1]);
 function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h); labelR.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
