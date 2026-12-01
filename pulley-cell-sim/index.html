@@ -114,8 +114,8 @@ button.danger{background:#fff;border-color:#e5b4b4;color:var(--alarm)}
     <div class="sect">單機製程流程</div>
     <ol class="flow">
       <li>A 機進料：小台車載 6 盤滿料（3×3）推入升降塔底部，兩側伺服滑台把最上層頂升到中層，橫移滑台送到作業區。</li>
-      <li>A 機上料：專屬機器人由作業區料盤取料；取完的空盤橫移回塔，頂升存到上方空盤區，再頂下一盤。台車取完後，人員推出空台車、取走上方空盤、推入新滿料台車。</li>
-      <li>A 機出料（循環相反）：台車載空盤推入，空盤頂升橫移到出料作業區，機器人放入成品，裝滿後回塔頂升存到上方滿盤區。</li>
+      <li>A 機上料：專屬機器人由作業區料盤取料；取完的空盤橫移回塔，頂升存到上方空盤區，再頂下一盤。台車料盤全部作業完後，兩側伺服滑台把上方空盤逐層放回小台車，整車推出，再推入新的滿料台車。</li>
+      <li>A 機出料（循環相反）：台車載空盤推入，空盤頂升橫移到出料作業區，機器人放入成品，裝滿後回塔頂升存到上方滿盤區；台車空盤用完後，滿盤逐層放回台車整車推出。</li>
       <li>B 機進料：側抽屜補入蓋板料盤，龍門 XYZ 疊放到旋轉料塔，專屬機器人由料塔頂端取料。</li>
       <li>機器人把料放進分度盤載入位。</li>
       <li>震動盤供料，取放模組置入（A：軸承 Ø30×12；B：C 扣 Ø45）。</li>
@@ -180,8 +180,8 @@ const UNITDEF=[
   {key:'B',title:'B 機｜蓋板組立單元',ox:1100,mx:-1,kind:'cover',feed:'clip'},
 ];
 const SDEF={
-  tin:['進料台車升降塔',u=>'台車 6 盤滿料 · 兩側伺服頂升 · 橫移至作業區 · 上方存空盤',[-1150,1500,-330]],
-  tout:['出料台車升降塔 / NG 箱',u=>'台車 6 空盤 · 頂升橫移至作業區 · 上方存滿盤 · NG 箱 2×3',[500,1500,-1150]],
+  tin:['進料台車升降塔',u=>'台車 6 盤滿料 · 兩側伺服頂升 · 橫移至作業區 · 空盤暫存上方 · 作業完放回台車推出',[-1150,1500,-330]],
+  tout:['出料台車升降塔 / NG 箱',u=>'台車 6 空盤 · 頂升橫移至作業區 · 滿盤暫存上方 · 放回台車推出 · NG 箱 2×3',[500,1500,-1150]],
   drawer:['進料箱抽屜',u=>`2×4 進料盤 · ${KIND[u.kind].name}原料 · 人員補料`,[-1050,1050,0]],
   gantry:['龍門 XYZ 取放',u=>'X 2200 / Y 1400 / Z 1100 · 平行夾爪',[-600,1950,-200]],
   mag:['旋轉料塔',u=>`5 柱 × ${KIND[u.kind].stack} 顆 · 72° 分度`,[-450,1150,-380]],
@@ -536,11 +536,22 @@ async function towerProg(st,U,role){
     }
     if(!T.work){
       if(!T.cartTrays.length){
-        st.status= isIn?'台車取完 · 推出空台車':'台車空盤用完 · 推出空台車';
+        // lower every tray in the upper store back onto the cart, one layer at a time
+        let n=0;
+        while(T.up.length){
+          st.status= isIn?`空盤逐層放回台車 ${n+1}`:`滿盤逐層放回台車 ${n+1}`;
+          await liftTo(st,T,UP); await st.wait(0.15);
+          const tr=T.up.shift(), yDst=CART+n*PIT, ys=T.up.map(t=>t.group.position.y);
+          await st.tween(0.4,k=>T.up.forEach((t,i)=>t.group.position.y=ys[i]-PIT*k));
+          await st.tween(0.3+(UP-yDst)/700,k=>{ const y=lerp(UP,yDst,k); tr.group.position.y=y; T.ly=y; T.L.position.y=y; });
+          T.cart.attach(tr.group); tr.group.position.set(0,yDst,0); T.cartTrays.push(tr); n++;
+          await st.wait(0.1);
+        }
         await liftTo(st,T,MID-40);
+        st.status= isIn?'空盤台車推出':'滿盤台車推出';
         await st.tween(1.2,k=>T.cart.position.x=-750*k);
-        st.status= isIn?'人員取出上方空盤，推入滿料台車':'人員取出上方滿盤，推入空盤台車';
-        await st.wait(1.2); for(const t of T.up) T.G.remove(t.group); T.up=[];
+        st.status= isIn?'人員卸下空盤，推入滿料台車':'人員卸下成品，推入空盤台車';
+        await st.wait(1.2);
         loadCart(U,T);
         await st.tween(1.2,k=>T.cart.position.x=-750*(1-k));
         continue;
@@ -837,7 +848,7 @@ for(const u of UNITDEF){
   const sec=document.createElement('section'); sec.className='unit'; sec.dataset.u=u.key;
   sec.innerHTML=`<header><h2>${u.title}<span class="sm">${K.name} + ${F.name} · 專屬六軸機器人 · 壓入 · 量測 · CCD</span></h2>
     <div class="row"><button id="ur-${u.key}">本機啟動</button><button id="us-${u.key}">本機停止</button></div></header>
-    <div class="boxes"><b>進料箱：</b>${u.kind==='pulley'?'A1 進料台車升降塔：台車載 6 盤滿料推入，兩側伺服頂升、橫移至作業區，空盤頂升存於上方（本機專用）':'B1 側抽屜 2×4，經龍門、旋轉料塔供料（本機專用）'}<br><b>出料箱：</b>${u.kind==='pulley'?'A5 出料台車升降塔：空盤台車推入，頂升橫移至作業區收料，滿盤存於上方；NG 箱 2×3（本機專用）':'B7 成品盤 3×4 → 後方堆疊 5 層；NG 箱 2×3（本機專用）'}</div>
+    <div class="boxes"><b>進料箱：</b>${u.kind==='pulley'?'A1 進料台車升降塔：台車載 6 盤滿料推入，兩側伺服頂升、橫移至作業區，空盤暫存上方，作業完逐層放回台車推出（本機專用）':'B1 側抽屜 2×4，經龍門、旋轉料塔供料（本機專用）'}<br><b>出料箱：</b>${u.kind==='pulley'?'A5 出料台車升降塔：空盤台車推入，頂升橫移至作業區收料，滿盤暫存上方，逐層放回台車推出；NG 箱 2×3（本機專用）':'B7 成品盤 3×4 → 後方堆疊 5 層；NG 箱 2×3（本機專用）'}</div>
     <div class="stl"></div>`;
   const stl=sec.querySelector('.stl');
   for(const st of stations.filter(s=>s.unit===u.key)){
