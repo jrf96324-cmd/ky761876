@@ -323,6 +323,61 @@ body.board-mode .wrap{display:none}
 .bd-ld .loadbar{height:10px;min-width:0}
 .bd-ctl{position:absolute;bottom:10px;right:16px;display:flex;gap:6px;opacity:0;transition:opacity .2s;z-index:5;background:var(--panel);padding:6px;border-radius:10px;box-shadow:var(--shadow-lg);border:1px solid var(--border)}
 #board:hover .bd-ctl{opacity:1}
+/* 便利貼 */
+.nt-stage{position:relative;overflow:hidden;background:repeating-linear-gradient(45deg,var(--panel-3) 0 14px,var(--bg) 14px 28px)}
+.nt-stage.ex{background:transparent}
+.nt-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--text-2);background:var(--panel);padding:3px 10px;border-radius:10px;border:1px solid var(--border)}
+.nt{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-radius:4px 4px 10px 4px;
+  --np:#fff7c2;--np2:#fdeb8b;--nt:#3a3310;--nt2:#6e6532;--nl:rgba(120,100,20,.20);--bad:#c62828;--ms:#1d4ed8;--ins:#a85a06;
+  background:linear-gradient(180deg,var(--np2) 0,var(--np) 54px);color:var(--nt);
+  box-shadow:0 22px 44px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.22);font-size:12.5px;line-height:1.4}
+.nt.fill{border-radius:0;box-shadow:none}
+.nt.blue{--np:#e6f1ff;--np2:#c9dfff;--nt:#10243f;--nt2:#3e5778;--nl:rgba(30,70,130,.18)}
+.nt.green{--np:#e8f8e5;--np2:#c9eec3;--nt:#163a17;--nt2:#41693f;--nl:rgba(30,110,40,.18)}
+.nt.pink{--np:#ffe8f0;--np2:#ffcde0;--nt:#47162a;--nt2:#7a4458;--nl:rgba(150,40,80,.17)}
+.nt.dark{--np:#1d2433;--np2:#283145;--nt:#e8ecf3;--nt2:#9aa6ba;--nl:rgba(255,255,255,.12);--bad:#f87171;--ms:#93c5fd;--ins:#fbbf24}
+.nt *{box-sizing:border-box}
+.nt-tape{position:absolute;top:-6px;left:50%;width:130px;height:24px;transform:translateX(-50%) rotate(-2deg);background:rgba(255,255,255,.5);box-shadow:0 1px 3px rgba(0,0,0,.12);z-index:2}
+.nt-head{display:flex;align-items:baseline;gap:10px;padding:14px 18px 0;white-space:nowrap;overflow:hidden}
+.nt-mon{font-size:30px;font-weight:800;line-height:1}
+.nt-yr{font-size:12.5px;color:var(--nt2)}
+.nt-proj{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nt-kp{margin-left:auto;font-size:12px;color:var(--nt2)}
+.nt-kp b{color:var(--nt)}
+.nt .bad,.nt-kp b.bad{color:var(--bad)!important;font-weight:800}
+.nt-body{display:flex;gap:16px;min-height:0}
+.nt-cal{flex:1.6;display:flex;flex-direction:column;min-width:0}
+.nt-wd{display:grid;grid-template-columns:repeat(7,1fr);height:20px;font-size:11px;font-weight:800;color:var(--nt2);text-align:center;border-bottom:2px solid var(--nl)}
+.nt-wd .we{color:var(--bad)}
+.nt-grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);min-height:0}
+.nt-d{border-bottom:1px solid var(--nl);border-right:1px solid var(--nl);padding:1px 3px;overflow:hidden;min-width:0;min-height:0}
+.nt-d:nth-child(7n){border-right:0}
+.nt-d.we{background:rgba(0,0,0,.035)}
+.nt-d.out>*{opacity:.35}
+.nt-d.today{background:rgba(239,68,68,.13);box-shadow:inset 0 0 0 2px #ef4444;border-radius:4px}
+.nt-dn{font-weight:800;font-size:12px;display:flex;align-items:center;height:17px}
+.nt-d.today .nt-dn span{background:#ef4444;color:#fff;border-radius:8px;padding:0 6px}
+.nt-dot{width:7px;height:7px;border-radius:50%;background:var(--bad);margin-left:auto}
+.nt-e{font-size:10.5px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-e.ms{font-weight:800;color:var(--ms)}
+.nt-e.late,.nt-e.isu{color:var(--bad);font-weight:700}
+.nt-e.ins,.nt .ins{color:var(--ins)}
+.nt-e.st{color:var(--nt2)}
+.nt-e.done{opacity:.5}
+.nt-e.more{color:var(--nt2);font-weight:700}
+.nt-side{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden}
+.nt-now{display:flex;align-items:baseline;gap:8px;height:40px;white-space:nowrap}
+.nt-big{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.nt-sec{border-top:2px solid var(--nl);padding-top:3px;min-height:0}
+.nt-sec h5{margin:0;font-size:12px;font-weight:800;display:flex;height:20px;align-items:center}
+.nt-sec h5 b{margin-left:auto;color:var(--nt2)}
+.nt-li{display:flex;gap:6px;font-size:11.5px;line-height:19px;height:19px;white-space:nowrap}
+.nt-li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nt-li .n.ms{color:var(--ms);font-weight:800}
+.nt-li .r{color:var(--nt2)}
+.nt-li .dd{flex:0 0 46px;color:var(--nt2);font-size:11px}
+.nt-li.faint{color:var(--nt2)}
+.nt-foot{margin-top:auto;font-size:10px;color:var(--nt2);text-align:right}
 .bd-ctl a.btn{text-decoration:none;color:inherit}
 
 @media print{
@@ -1674,12 +1729,13 @@ function loadSample(){
 
 /* ============ 桌布看板 ============ */
 const LS_BOARD='eng_board_v1', LS_BOARD_PNG='eng_board_lastpng';
-let bset={month:'',gap:true,auto:false,theme:'dark'};
+let bset={month:'',gap:true,auto:false,theme:'dark',layout:'note',noteSize:'m',notePos:'c',noteColor:'yellow'};
 function saveB(){LS.set(LS_BOARD,JSON.stringify(bset))}
 function hhmm(){const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}
 function drawBoard(){renderBoard($('#board'),innerWidth,innerHeight,{})}
 function initBoard(){
   try{Object.assign(bset,JSON.parse(LS.get(LS_BOARD)||'{}'))}catch(e){}
+  if(new URLSearchParams(location.search).has('note'))bset.layout='note';
   if(bset.theme)document.documentElement.dataset.theme=bset.theme;
   document.body.classList.add('board-mode');document.title='工程看板';
   $('#board').classList.remove('hidden');
@@ -1708,7 +1764,9 @@ function autoPng(minMin){
   const last=+LS.get(LS_BOARD_PNG)||0;
   if(Date.now()-last>=minMin*60000||LS.get(LS_BOARD_PNG+'_d')!==D.today())boardPNG();
 }
+function boardSet(k,v){bset[k]=v;saveB();drawBoard()}
 function renderBoard(root,W,H,o){
+  if(bset.layout==='note')return renderNoteBoard(root,W,H,o);
   const T=D.today(), ex=!!o.exporting, all=state.tasks;
   const padL=14+(bset.gap?110:0), padR=14, padT=12, padB=ex?60:12;   // 輸出時下方保留工作列
   const sideW=Math.round(Math.max(320,Math.min(450,W*.23)));
@@ -1796,6 +1854,7 @@ function renderBoard(root,W,H,o){
     </div></div>`;
   const ctl=ex?'':`<div class="bd-ctl">
     <button class="btn sm" onclick="boardCmd('prev')">◀</button><button class="btn sm" onclick="boardCmd('now')">本月</button><button class="btn sm" onclick="boardCmd('next')">▶</button>
+    <button class="btn sm" onclick="boardSet('layout','note')">📝 便利貼模式</button>
     <button class="btn sm" onclick="boardCmd('theme')">深/淺</button>
     <button class="btn sm" onclick="boardCmd('gap')" title="桌面圖示放在左側時保留空間">${bset.gap?'☑':'☐'} 左側留白</button>
     <button class="btn sm" onclick="boardCmd('auto')" title="此視窗開著時，每小時及資料變更時自動下載桌布 PNG">${bset.auto?'☑':'☐'} 自動輸出桌布</button>
@@ -1805,6 +1864,102 @@ function renderBoard(root,W,H,o){
   root.innerHTML=`<div class="bd" style="width:${W}px;height:${H}px;padding:${padT}px ${padR}px ${padB}px ${padL}px">
     <div class="bd-main">${head}<div class="bd-cal"><div class="bd-wd">${['一','二','三','四','五','六','日'].map((x,i)=>`<div class="${i>4?'we':''}">${x}</div>`).join('')}</div>${weeksHTML}</div></div>
     ${side}${ctl}</div>`;
+}
+/* 便利貼版面：螢幕中間一張小卡片；輸出桌布時為透明背景，由腳本疊到原本桌布上 */
+function noteRect(W,H,ex){
+  const k={s:.36,m:.46,l:.58}[bset.noteSize]||.46;
+  let nw=Math.min(W-24,Math.round(Math.max(600,W*k))), nh=Math.min(Math.round(H*.82),Math.round(nw*.62));
+  const gapL=bset.gap?110:0, mx=Math.round(W*.035), my=Math.round(H*.05), tb=ex?56:0;
+  const p=bset.notePos||'c';
+  let x=Math.round((W-nw)/2), y=Math.round((H-tb-nh)/2);
+  if(p.includes('l'))x=mx+gapL; if(p.includes('r'))x=W-nw-mx;
+  if(p.startsWith('t'))y=my; if(p.startsWith('b'))y=H-tb-nh-my;
+  return{x:Math.max(0,x),y:Math.max(0,y),nw,nh};
+}
+function renderNoteBoard(root,W,H,o){
+  const ex=!!o.exporting, fill=!ex&&(W<=1150||H<=720);   // 小視窗：便利貼填滿視窗
+  const r=fill?{x:0,y:0,nw:W,nh:H}:noteRect(W,H,ex);
+  const T=D.today(), all=state.tasks, nw=r.nw, nh=r.nh;
+  const ym=bset.month||T.slice(0,7), [y,mo]=ym.split('-').map(Number);
+  const dow=(new Date(y,mo-1,1).getDay()+6)%7, gs=D.add(D.fmt(new Date(y,mo-1,1)),-dow);
+  const weeks=Math.ceil((dow+new Date(y,mo,0).getDate())/7);
+  const act=weighted(all,t=>t.progress), plan=weighted(all,t=>expectedPct(t,T)), spi=plan>0?act/plan:null;
+  const oiss=all.flatMap(t=>openIssues(t).map(x=>({t,x})));
+  const owners=loadOwners(), overOn=d=>isWorkday(d)?owners.filter(w=>{const l=loadOf(w,d);return l.total>l.cap}):[];
+  const od=all.filter(t=>statusOf(t)==='overdue').length, overT=overOn(T);
+  const headH=54, padX=18, bodyH=nh-headH-16, cellH=(bodyH-20)/weeks, LINE=14;
+  const maxLines=Math.max(0,Math.floor((cellH-18)/LINE));
+
+  // 月曆格：每天列出 里程碑/到期/開工/插件/對策期限
+  let cells='';
+  for(let i=0;i<weeks*7;i++){
+    const d=D.add(gs,i), dt=D.parse(d), wd=dt.getDay(), out=dt.getMonth()!==mo-1, ev=[];
+    all.forEach(t=>{
+      if(t.milestone){if(t.planEnd===d)ev.push(`<div class="nt-e ms">◆ ${esc(t.name)}${t.progress>=100?' ✓':''}</div>`);return}
+      if(t.planEnd===d){const late=t.progress<100&&d<T;ev.push(`<div class="nt-e ${late?'late':''} ${t.progress>=100?'done':''}">■ ${esc(t.name)}${t.progress>=100?' ✓':late?' 逾期':''}</div>`)}
+      if(t.planStart===d&&t.progress<100)ev.push(`<div class="nt-e st">▶ ${esc(t.name)}</div>`);
+    });
+    state.daily.filter(x=>x.kind==='insert'&&x.date===d).forEach(x=>ev.push(`<div class="nt-e ins">⚡ ${esc(x.owner)} ${esc(x.name)}</div>`));
+    oiss.filter(({x})=>x.due===d).forEach(({x})=>ev.push(`<div class="nt-e isu">⚑ ${esc(x.desc)}</div>`));
+    const shown=ev.length<=maxLines?ev:(maxLines?ev.slice(0,maxLines-1).concat(`<div class="nt-e more">＋${ev.length-maxLines+1}</div>`):[]);
+    const ov=out?[]:overOn(d);
+    cells+=`<div class="nt-d ${wd===0||wd===6?'we':''} ${out?'out':''} ${d===T?'today':''}"><div class="nt-dn"><span>${dt.getDate()}</span>${ov.length?`<i class="nt-dot" title="超載：${esc(ov.join('、'))}"></i>`:''}</div>${shown.join('')}</div>`;
+  }
+
+  // 右側：今日 / 需關注 / 未來 7 天（依可用高度分配列數）
+  const todayList=[
+    ...all.filter(t=>!t.milestone&&t.progress<100&&!t.hold&&t.planStart<=T&&(t.planEnd>=T||statusOf(t)==='overdue'))
+      .sort((a,b)=>(statusOf(a)==='overdue'?0:1)-(statusOf(b)==='overdue'?0:1)||a.planEnd.localeCompare(b.planEnd))
+      .map(t=>{const st=statusOf(t);return`<div class="nt-li"><span class="n">${st==='overdue'?'<b class="bad">!</b> ':''}${esc(t.name)}</span><span class="r">${esc(t.owner)} <b class="${st==='overdue'||st==='behind'?'bad':''}">${t.progress}%</b></span></div>`}),
+    ...state.daily.filter(x=>x.kind==='insert'&&x.date===T).map(x=>`<div class="nt-li"><span class="n ins">⚡ ${esc(x.name)}</span><span class="r">${esc(x.owner)} ${fh(x.hours)}h</span></div>`)];
+  const sevO={'高':0,'中':1,'低':2};
+  const attList=[
+    ...all.filter(isLate).sort((a,b)=>delayDays(b)-delayDays(a)).map(t=>{const dl=delayDays(t);return`<div class="nt-li"><span class="n">${esc(t.name)}</span><span class="r">${esc(t.owner)} <b class="bad">${dl?'+'+dl+'天':(t.progress-expectedPct(t,T))+'%'}</b></span></div>`}),
+    ...oiss.filter(({x})=>x.severity==='高'||issueOverdue(x,T)||x.effect==='no').sort((a,b)=>sevO[a.x.severity]-sevO[b.x.severity]).map(({x})=>`<div class="nt-li"><span class="n"><b class="bad">⚑</b> ${esc(x.desc)}</span><span class="r">${esc(x.owner)}${issueOverdue(x,T)?` <b class="bad">逾${D.diff(x.due,T)}天</b>`:''}</span></div>`)];
+  const upList=[];
+  for(let i=1;i<=7;i++){const d=D.add(T,i),lb=`${D.short(d)}${WD[D.parse(d).getDay()]}`;
+    all.forEach(t=>{if(t.progress>=100)return;
+      if(t.milestone){if(t.planEnd===d)upList.push(`<div class="nt-li"><span class="dd">${lb}</span><span class="n ms">◆ ${esc(t.name)}</span></div>`);return}
+      if(t.planStart===d)upList.push(`<div class="nt-li"><span class="dd">${lb}</span><span class="n">▶ ${esc(t.name)}</span><span class="r">${esc(t.owner)}</span></div>`);
+      if(t.planEnd===d)upList.push(`<div class="nt-li"><span class="dd">${lb}</span><span class="n">■ ${esc(t.name)}</span><span class="r">${t.progress}%</span></div>`)});
+    state.daily.filter(x=>x.kind==='insert'&&x.date===d).forEach(x=>upList.push(`<div class="nt-li"><span class="dd">${lb}</span><span class="n ins">⚡ ${esc(x.name)}</span><span class="r">${esc(x.owner)}</span></div>`));
+  }
+  const ROW=19, rows=Math.max(3,Math.floor((bodyH-50-3*26)/ROW));
+  const secs=[todayList,attList,upList], alloc=[0,0,0];
+  let left=rows;for(let pass=0;left>0&&pass<200;pass++){let gave=false;for(let s=0;s<3&&left>0;s++)if(alloc[s]<secs[s].length){alloc[s]++;left--;gave=true}if(!gave)break}
+  for(let s=0;s<3&&left>0;s++)if(!secs[s].length){alloc[s]=1;left--}
+  const sec=(i,arr,empty)=>{const n=Math.max(1,alloc[i]);if(!arr.length)return`<div class="nt-li faint">${empty}</div>`;return(arr.length>n?arr.slice(0,n-1).concat(`<div class="nt-li faint">…還有 ${arr.length-n+1} 項</div>`):arr).join('')};
+  const wdT=WD[D.parse(T).getDay()];
+  const note=`<div class="nt ${esc(bset.noteColor||'yellow')} ${fill?'fill':''}" style="left:${r.x}px;top:${r.y}px;width:${nw}px;height:${nh}px">
+    ${fill?'':'<div class="nt-tape"></div>'}
+    <div class="nt-head" style="height:${headH}px">
+      <span class="nt-mon">${mo} 月</span><span class="nt-yr">${y}</span>
+      <span class="nt-proj">${esc(state.project.name||'')}</span>
+      <span class="nt-kp">進度 <b>${act.toFixed(0)}%</b>（應達 ${plan.toFixed(0)}%）・SPI <b class="${spi!==null&&spi<.85?'bad':''}">${spi===null?'—':spi.toFixed(2)}</b>・逾期 <b class="${od?'bad':''}">${od}</b>・問題 <b class="${oiss.length?'bad':''}">${oiss.length}</b></span>
+    </div>
+    <div class="nt-body" style="height:${bodyH}px;padding:0 ${padX}px 14px">
+      <div class="nt-cal"><div class="nt-wd">${['一','二','三','四','五','六','日'].map((x,i)=>`<div class="${i>4?'we':''}">${x}</div>`).join('')}</div>
+        <div class="nt-grid" style="grid-template-rows:repeat(${weeks},1fr)">${cells}</div></div>
+      <div class="nt-side">
+        <div class="nt-now"><span class="nt-big ${ex?'':'bd-time'}">${ex?T.slice(5).replace('-','/'):hhmm()}</span><span class="nt-yr">${ex?'':T.slice(5).replace('-','/')+' '}星期${wdT}${overT.length?`　<b class="bad">超載 ${overT.length} 人</b>`:''}</span></div>
+        <div class="nt-sec"><h5>今日工作 <b>${todayList.length}</b></h5>${sec(0,todayList,'今日無進行中項目')}</div>
+        <div class="nt-sec"><h5>⚠ 需關注 <b>${attList.length}</b></h5>${sec(1,attList,'無落後或待辦問題 👍')}</div>
+        <div class="nt-sec"><h5>未來 7 天 <b>${upList.length}</b></h5>${sec(2,upList,'無排定事項')}</div>
+        ${ex?`<div class="nt-foot">更新 ${T} ${hhmm()}</div>`:''}
+      </div>
+    </div></div>`;
+  const opt=(k,arr)=>`<select class="sel-sm" onchange="boardSet('${k}',this.value)">${arr.map(([v,l])=>`<option value="${v}" ${bset[k]===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  const ctl=ex?'':`<div class="bd-ctl" style="flex-wrap:wrap;max-width:calc(100% - 24px)">
+    <button class="btn sm" onclick="boardCmd('prev')">◀</button><button class="btn sm" onclick="boardCmd('now')">本月</button><button class="btn sm" onclick="boardCmd('next')">▶</button>
+    ${opt('noteColor',[['yellow','黃色'],['blue','藍色'],['green','綠色'],['pink','粉色'],['dark','深色']])}
+    ${opt('noteSize',[['s','小'],['m','中'],['l','大']])}
+    ${opt('notePos',[['c','螢幕中間'],['tr','右上'],['br','右下'],['tl','左上'],['bl','左下']])}
+    <button class="btn sm" onclick="boardCmd('gap')">${bset.gap?'☑':'☐'} 左側留白</button>
+    <button class="btn sm" onclick="boardCmd('auto')" title="此視窗開著時，每小時及資料變更時自動下載桌布 PNG">${bset.auto?'☑':'☐'} 自動輸出</button>
+    <button class="btn sm primary" onclick="boardCmd('png')">⇩ 桌布 PNG</button>
+    <button class="btn sm" onclick="boardSet('layout','full')">全螢幕看板</button>
+    <a class="btn sm" href="${esc(location.pathname)}" target="engmain">編輯資料</a></div>`;
+  root.innerHTML=`<div class="nt-stage ${ex?'ex':''}" style="width:${W}px;height:${H}px">${!ex&&!fill?'<div class="nt-hint">預覽：桌布上的便利貼位置（灰底代表你原本的桌布）</div>':''}${note}${ctl}</div>`;
 }
 async function boardPNG(){
   let host;
@@ -1823,7 +1978,7 @@ async function boardPNG(){
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${sw}" height="${sh}"><foreignObject x="0" y="0" width="${sw}" height="${sh}">${xml}</foreignObject></svg>`;
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
     const c=document.createElement('canvas');c.width=Math.round(sw*dpr);c.height=Math.round(sh*dpr);
-    const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.fillStyle=cs.getPropertyValue('--bg').trim()||'#0b1120';ctx.fillRect(0,0,sw,sh);ctx.drawImage(img,0,0,sw,sh);
+    const ctx=c.getContext('2d');ctx.scale(dpr,dpr);if(bset.layout!=='note'){ctx.fillStyle=cs.getPropertyValue('--bg').trim()||'#0b1120';ctx.fillRect(0,0,sw,sh)}ctx.drawImage(img,0,0,sw,sh);
     const blob=await new Promise(r=>c.toBlob(r,'image/png'));
     download('工程看板桌布.png',blob,'image/png');
     LS.set(LS_BOARD_PNG,String(Date.now()));LS.set(LS_BOARD_PNG+'_d',D.today());
@@ -1847,7 +2002,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(!data){try{const old=LS.get(LS_OLD);if(old)data=JSON.parse(old)}catch(e){}}
   applyData(data);
   try{Object.assign(ui,JSON.parse(LS.get(LS_UI)||'{}'))}catch(e){}
-  if(new URLSearchParams(location.search).has('board')){initBoard();return}
+  {const q=new URLSearchParams(location.search);if(q.has('board')||q.has('note')){initBoard();return}}
   const T=D.today();$('#qaStart').value=T;$('#qaEnd').value=D.add(T,6);
 
   document.querySelectorAll('#viewTabs button').forEach(b=>b.onclick=()=>{ui.view=b.dataset.v;persistUI();renderAll();if(ui.view==='gantt')scrollToToday(false)});
