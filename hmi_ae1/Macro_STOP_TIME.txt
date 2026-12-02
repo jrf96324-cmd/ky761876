@@ -2,7 +2,7 @@
 // 功能：D8912 已停線秒數 → LW100 分、LW101 秒，給 #7「已停線 mm:ss」兩個 Numeric 顯示
 macro_command main()
 short sec, mm, ss
-GetData(sec, "PLC 1", D, 8912, 1)
+GetData(sec, "FX5S", D, 8912, 1)
 if sec < 0 then
     sec = 0          // 超過 32767 秒（9 小時）視為異常，顯示 00:00
 end if

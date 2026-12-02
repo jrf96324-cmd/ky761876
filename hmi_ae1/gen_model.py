@@ -6,7 +6,7 @@
 import json, os
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-PLC = "PLC 1"     # EBPro 系統參數中的 PLC 名稱（待確認：三菱 Q/L/iQ-R 驅動）
+PLC = "FX5S"      # EBPro 系統參數 ▸ 裝置清單中的 PLC 名稱（驅動：Mitsubishi FX5U Binary Mode (Ethernet)）
 LOCAL = "Local HMI"
 
 objs = []

@@ -7821,7 +7821,7 @@
  "tags": [
   {
    "name": "MAIN_RUN",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "2",
    "dtype": "Bit",
@@ -7830,7 +7830,7 @@
   },
   {
    "name": "MAIN_STOP",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "0",
    "dtype": "Bit",
@@ -7839,7 +7839,7 @@
   },
   {
    "name": "SUB_RUN",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "3",
    "dtype": "Bit",
@@ -7848,7 +7848,7 @@
   },
   {
    "name": "SUB_STOP",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1",
    "dtype": "Bit",
@@ -7857,7 +7857,7 @@
   },
   {
    "name": "SPD_REMOTE_MAIN",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "4",
    "dtype": "Bit",
@@ -7866,7 +7866,7 @@
   },
   {
    "name": "STOP_ST",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "8910",
    "dtype": "16-bit Unsigned",
@@ -7875,7 +7875,7 @@
   },
   {
    "name": "STOP_CAUSE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "8911",
    "dtype": "16-bit Unsigned",
@@ -7902,7 +7902,7 @@
   },
   {
    "name": "JIG_READER_OK",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "24",
    "dtype": "Bit",
@@ -7911,7 +7911,7 @@
   },
   {
    "name": "SUB7_HB",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "20",
    "dtype": "Bit",
@@ -7920,7 +7920,7 @@
   },
   {
    "name": "JIG_NO_TMP",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2950",
    "dtype": "16-bit Unsigned",
@@ -7929,7 +7929,7 @@
   },
   {
    "name": "JIG_NO_POS",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2954",
    "dtype": "16-bit Unsigned",
@@ -7938,7 +7938,7 @@
   },
   {
    "name": "ENG_NO",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2342",
    "dtype": "ASCII 20 字（10 words）",
@@ -7947,7 +7947,7 @@
   },
   {
    "name": "BIND_JIGTYPE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3713",
    "dtype": "16-bit Unsigned",
@@ -7956,7 +7956,7 @@
   },
   {
    "name": "BIND_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3720",
    "dtype": "ASCII 20 字（10 words）",
@@ -7965,7 +7965,7 @@
   },
   {
    "name": "BIND_RESULT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2960",
    "dtype": "16-bit Unsigned",
@@ -7974,7 +7974,7 @@
   },
   {
    "name": "WAIT_A_ENG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "1000",
    "dtype": "16-bit Unsigned",
@@ -7983,7 +7983,7 @@
   },
   {
    "name": "WAIT_A_JIG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "1012",
    "dtype": "16-bit Unsigned",
@@ -7992,7 +7992,7 @@
   },
   {
    "name": "WAIT_B_ENG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "1600",
    "dtype": "16-bit Unsigned",
@@ -8001,7 +8001,7 @@
   },
   {
    "name": "WAIT_B_JIG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "1612",
    "dtype": "16-bit Unsigned",
@@ -8010,7 +8010,7 @@
   },
   {
    "name": "EMPTY_CART",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "L",
    "addr": "1300",
    "dtype": "Bit",
@@ -8019,7 +8019,7 @@
   },
   {
    "name": "LR7_UNBOUND",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "15",
    "dtype": "Bit",
@@ -8082,7 +8082,7 @@
   },
   {
    "name": "LR7_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2847",
    "dtype": "16-bit Unsigned",
@@ -8091,7 +8091,7 @@
   },
   {
    "name": "LR7_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1087",
    "dtype": "Bit",
@@ -8100,7 +8100,7 @@
   },
   {
    "name": "LR7_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2341",
    "dtype": "16-bit Unsigned",
@@ -8109,7 +8109,7 @@
   },
   {
    "name": "LR7_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "235400",
    "dtype": "Word 位元（D_Bit）",
@@ -8118,7 +8118,7 @@
   },
   {
    "name": "LR7_DONE_B1",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "235401",
    "dtype": "Word 位元（D_Bit）",
@@ -8127,7 +8127,7 @@
   },
   {
    "name": "TQ0_OKCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6020",
    "dtype": "16-bit Unsigned",
@@ -8136,7 +8136,7 @@
   },
   {
    "name": "TQ0_REQCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6021",
    "dtype": "16-bit Unsigned",
@@ -8145,7 +8145,7 @@
   },
   {
    "name": "LR7_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3147",
    "dtype": "16-bit Unsigned",
@@ -8154,7 +8154,7 @@
   },
   {
    "name": "DETAIL_ST",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3080",
    "dtype": "16-bit Unsigned",
@@ -8163,7 +8163,7 @@
   },
   {
    "name": "LR8_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2848",
    "dtype": "16-bit Unsigned",
@@ -8172,7 +8172,7 @@
   },
   {
    "name": "LR8_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1088",
    "dtype": "Bit",
@@ -8181,7 +8181,7 @@
   },
   {
    "name": "LR8_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2361",
    "dtype": "16-bit Unsigned",
@@ -8190,7 +8190,7 @@
   },
   {
    "name": "LR8_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "237400",
    "dtype": "Word 位元（D_Bit）",
@@ -8199,7 +8199,7 @@
   },
   {
    "name": "LR8_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3148",
    "dtype": "16-bit Unsigned",
@@ -8208,7 +8208,7 @@
   },
   {
    "name": "LR9_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2849",
    "dtype": "16-bit Unsigned",
@@ -8217,7 +8217,7 @@
   },
   {
    "name": "LR9_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1089",
    "dtype": "Bit",
@@ -8226,7 +8226,7 @@
   },
   {
    "name": "LR9_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2381",
    "dtype": "16-bit Unsigned",
@@ -8235,7 +8235,7 @@
   },
   {
    "name": "LR9_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "239400",
    "dtype": "Word 位元（D_Bit）",
@@ -8244,7 +8244,7 @@
   },
   {
    "name": "LR9_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3149",
    "dtype": "16-bit Unsigned",
@@ -8253,7 +8253,7 @@
   },
   {
    "name": "LR10_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2850",
    "dtype": "16-bit Unsigned",
@@ -8262,7 +8262,7 @@
   },
   {
    "name": "LR10_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1090",
    "dtype": "Bit",
@@ -8271,7 +8271,7 @@
   },
   {
    "name": "LR10_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2401",
    "dtype": "16-bit Unsigned",
@@ -8280,7 +8280,7 @@
   },
   {
    "name": "LR10_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "241400",
    "dtype": "Word 位元（D_Bit）",
@@ -8289,7 +8289,7 @@
   },
   {
    "name": "LR10_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3150",
    "dtype": "16-bit Unsigned",
@@ -8298,7 +8298,7 @@
   },
   {
    "name": "LR11_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2851",
    "dtype": "16-bit Unsigned",
@@ -8307,7 +8307,7 @@
   },
   {
    "name": "LR11_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1091",
    "dtype": "Bit",
@@ -8316,7 +8316,7 @@
   },
   {
    "name": "LR11_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2421",
    "dtype": "16-bit Unsigned",
@@ -8325,7 +8325,7 @@
   },
   {
    "name": "LR11_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "243400",
    "dtype": "Word 位元（D_Bit）",
@@ -8334,7 +8334,7 @@
   },
   {
    "name": "LR11_DONE_B1",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "243401",
    "dtype": "Word 位元（D_Bit）",
@@ -8343,7 +8343,7 @@
   },
   {
    "name": "TQ1_OKCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6120",
    "dtype": "16-bit Unsigned",
@@ -8352,7 +8352,7 @@
   },
   {
    "name": "TQ1_REQCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6121",
    "dtype": "16-bit Unsigned",
@@ -8361,7 +8361,7 @@
   },
   {
    "name": "LR11_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3151",
    "dtype": "16-bit Unsigned",
@@ -8370,7 +8370,7 @@
   },
   {
    "name": "LR12_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2852",
    "dtype": "16-bit Unsigned",
@@ -8379,7 +8379,7 @@
   },
   {
    "name": "LR12_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1092",
    "dtype": "Bit",
@@ -8388,7 +8388,7 @@
   },
   {
    "name": "LR12_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2441",
    "dtype": "16-bit Unsigned",
@@ -8397,7 +8397,7 @@
   },
   {
    "name": "LR12_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "245400",
    "dtype": "Word 位元（D_Bit）",
@@ -8406,7 +8406,7 @@
   },
   {
    "name": "LR12_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3152",
    "dtype": "16-bit Unsigned",
@@ -8415,7 +8415,7 @@
   },
   {
    "name": "LR13_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2853",
    "dtype": "16-bit Unsigned",
@@ -8424,7 +8424,7 @@
   },
   {
    "name": "LR13_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1093",
    "dtype": "Bit",
@@ -8433,7 +8433,7 @@
   },
   {
    "name": "LR13_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2461",
    "dtype": "16-bit Unsigned",
@@ -8442,7 +8442,7 @@
   },
   {
    "name": "LR13_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "247400",
    "dtype": "Word 位元（D_Bit）",
@@ -8451,7 +8451,7 @@
   },
   {
    "name": "LR13_DONE_B7",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "247407",
    "dtype": "Word 位元（D_Bit）",
@@ -8460,7 +8460,7 @@
   },
   {
    "name": "LR13_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3153",
    "dtype": "16-bit Unsigned",
@@ -8469,7 +8469,7 @@
   },
   {
    "name": "LR14_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2854",
    "dtype": "16-bit Unsigned",
@@ -8478,7 +8478,7 @@
   },
   {
    "name": "LR14_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1094",
    "dtype": "Bit",
@@ -8487,7 +8487,7 @@
   },
   {
    "name": "LR14_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2481",
    "dtype": "16-bit Unsigned",
@@ -8496,7 +8496,7 @@
   },
   {
    "name": "LR14_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "249400",
    "dtype": "Word 位元（D_Bit）",
@@ -8505,7 +8505,7 @@
   },
   {
    "name": "LR14_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3154",
    "dtype": "16-bit Unsigned",
@@ -8514,7 +8514,7 @@
   },
   {
    "name": "LR15_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2855",
    "dtype": "16-bit Unsigned",
@@ -8523,7 +8523,7 @@
   },
   {
    "name": "LR15_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1095",
    "dtype": "Bit",
@@ -8532,7 +8532,7 @@
   },
   {
    "name": "LR15_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2501",
    "dtype": "16-bit Unsigned",
@@ -8541,7 +8541,7 @@
   },
   {
    "name": "LR15_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "251400",
    "dtype": "Word 位元（D_Bit）",
@@ -8550,7 +8550,7 @@
   },
   {
    "name": "LR15_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3155",
    "dtype": "16-bit Unsigned",
@@ -8559,7 +8559,7 @@
   },
   {
    "name": "LR16_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2856",
    "dtype": "16-bit Unsigned",
@@ -8568,7 +8568,7 @@
   },
   {
    "name": "LR16_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1096",
    "dtype": "Bit",
@@ -8577,7 +8577,7 @@
   },
   {
    "name": "LR16_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2521",
    "dtype": "16-bit Unsigned",
@@ -8586,7 +8586,7 @@
   },
   {
    "name": "LR16_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "253400",
    "dtype": "Word 位元（D_Bit）",
@@ -8595,7 +8595,7 @@
   },
   {
    "name": "LR16_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3156",
    "dtype": "16-bit Unsigned",
@@ -8604,7 +8604,7 @@
   },
   {
    "name": "LR17_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2857",
    "dtype": "16-bit Unsigned",
@@ -8613,7 +8613,7 @@
   },
   {
    "name": "LR17_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1097",
    "dtype": "Bit",
@@ -8622,7 +8622,7 @@
   },
   {
    "name": "LR17_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2541",
    "dtype": "16-bit Unsigned",
@@ -8631,7 +8631,7 @@
   },
   {
    "name": "LR17_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "255400",
    "dtype": "Word 位元（D_Bit）",
@@ -8640,7 +8640,7 @@
   },
   {
    "name": "LR17_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3157",
    "dtype": "16-bit Unsigned",
@@ -8649,7 +8649,7 @@
   },
   {
    "name": "LR18_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2858",
    "dtype": "16-bit Unsigned",
@@ -8658,7 +8658,7 @@
   },
   {
    "name": "LR18_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1098",
    "dtype": "Bit",
@@ -8667,7 +8667,7 @@
   },
   {
    "name": "LR18_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2561",
    "dtype": "16-bit Unsigned",
@@ -8676,7 +8676,7 @@
   },
   {
    "name": "LR18_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "257400",
    "dtype": "Word 位元（D_Bit）",
@@ -8685,7 +8685,7 @@
   },
   {
    "name": "LR18_DONE_B8",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "257408",
    "dtype": "Word 位元（D_Bit）",
@@ -8694,7 +8694,7 @@
   },
   {
    "name": "LR18_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3158",
    "dtype": "16-bit Unsigned",
@@ -8703,7 +8703,7 @@
   },
   {
    "name": "LR19_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2859",
    "dtype": "16-bit Unsigned",
@@ -8712,7 +8712,7 @@
   },
   {
    "name": "LR19_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1099",
    "dtype": "Bit",
@@ -8721,7 +8721,7 @@
   },
   {
    "name": "LR19_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2581",
    "dtype": "16-bit Unsigned",
@@ -8730,7 +8730,7 @@
   },
   {
    "name": "LR19_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "259400",
    "dtype": "Word 位元（D_Bit）",
@@ -8739,7 +8739,7 @@
   },
   {
    "name": "LR19_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3159",
    "dtype": "16-bit Unsigned",
@@ -8748,7 +8748,7 @@
   },
   {
    "name": "LR20_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2860",
    "dtype": "16-bit Unsigned",
@@ -8757,7 +8757,7 @@
   },
   {
    "name": "LR20_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1100",
    "dtype": "Bit",
@@ -8766,7 +8766,7 @@
   },
   {
    "name": "LR20_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2601",
    "dtype": "16-bit Unsigned",
@@ -8775,7 +8775,7 @@
   },
   {
    "name": "LR20_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "261400",
    "dtype": "Word 位元（D_Bit）",
@@ -8784,7 +8784,7 @@
   },
   {
    "name": "LR20_DONE_B2",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "261402",
    "dtype": "Word 位元（D_Bit）",
@@ -8793,7 +8793,7 @@
   },
   {
    "name": "LR20_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3160",
    "dtype": "16-bit Unsigned",
@@ -8802,7 +8802,7 @@
   },
   {
    "name": "LR21_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2861",
    "dtype": "16-bit Unsigned",
@@ -8811,7 +8811,7 @@
   },
   {
    "name": "LR21_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1101",
    "dtype": "Bit",
@@ -8820,7 +8820,7 @@
   },
   {
    "name": "LR21_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2621",
    "dtype": "16-bit Unsigned",
@@ -8829,7 +8829,7 @@
   },
   {
    "name": "LR21_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "263400",
    "dtype": "Word 位元（D_Bit）",
@@ -8838,7 +8838,7 @@
   },
   {
    "name": "LR21_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3161",
    "dtype": "16-bit Unsigned",
@@ -8847,7 +8847,7 @@
   },
   {
    "name": "LR22_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2862",
    "dtype": "16-bit Unsigned",
@@ -8856,7 +8856,7 @@
   },
   {
    "name": "LR22_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1102",
    "dtype": "Bit",
@@ -8865,7 +8865,7 @@
   },
   {
    "name": "LR22_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2641",
    "dtype": "16-bit Unsigned",
@@ -8874,7 +8874,7 @@
   },
   {
    "name": "LR22_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "265400",
    "dtype": "Word 位元（D_Bit）",
@@ -8883,7 +8883,7 @@
   },
   {
    "name": "LR22_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3162",
    "dtype": "16-bit Unsigned",
@@ -8892,7 +8892,7 @@
   },
   {
    "name": "LR23_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2863",
    "dtype": "16-bit Unsigned",
@@ -8901,7 +8901,7 @@
   },
   {
    "name": "LR23_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1103",
    "dtype": "Bit",
@@ -8910,7 +8910,7 @@
   },
   {
    "name": "LR23_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2661",
    "dtype": "16-bit Unsigned",
@@ -8919,7 +8919,7 @@
   },
   {
    "name": "LR23_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "267400",
    "dtype": "Word 位元（D_Bit）",
@@ -8928,7 +8928,7 @@
   },
   {
    "name": "LR23_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3163",
    "dtype": "16-bit Unsigned",
@@ -8937,7 +8937,7 @@
   },
   {
    "name": "LR24_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2864",
    "dtype": "16-bit Unsigned",
@@ -8946,7 +8946,7 @@
   },
   {
    "name": "LR24_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1104",
    "dtype": "Bit",
@@ -8955,7 +8955,7 @@
   },
   {
    "name": "LR24_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2681",
    "dtype": "16-bit Unsigned",
@@ -8964,7 +8964,7 @@
   },
   {
    "name": "LR24_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "269400",
    "dtype": "Word 位元（D_Bit）",
@@ -8973,7 +8973,7 @@
   },
   {
    "name": "LR24_DONE_B1",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "269401",
    "dtype": "Word 位元（D_Bit）",
@@ -8982,7 +8982,7 @@
   },
   {
    "name": "TQ3_OKCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6320",
    "dtype": "16-bit Unsigned",
@@ -8991,7 +8991,7 @@
   },
   {
    "name": "TQ3_REQCNT",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6321",
    "dtype": "16-bit Unsigned",
@@ -9000,7 +9000,7 @@
   },
   {
    "name": "LR24_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3164",
    "dtype": "16-bit Unsigned",
@@ -9009,7 +9009,7 @@
   },
   {
    "name": "LR25_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2865",
    "dtype": "16-bit Unsigned",
@@ -9018,7 +9018,7 @@
   },
   {
    "name": "LR25_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1105",
    "dtype": "Bit",
@@ -9027,7 +9027,7 @@
   },
   {
    "name": "LR25_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2701",
    "dtype": "16-bit Unsigned",
@@ -9036,7 +9036,7 @@
   },
   {
    "name": "LR25_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "271400",
    "dtype": "Word 位元（D_Bit）",
@@ -9045,7 +9045,7 @@
   },
   {
    "name": "LR25_DONE_B3",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "271403",
    "dtype": "Word 位元（D_Bit）",
@@ -9054,7 +9054,7 @@
   },
   {
    "name": "LR25_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3165",
    "dtype": "16-bit Unsigned",
@@ -9063,7 +9063,7 @@
   },
   {
    "name": "LR26_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2866",
    "dtype": "16-bit Unsigned",
@@ -9072,7 +9072,7 @@
   },
   {
    "name": "LR26_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1106",
    "dtype": "Bit",
@@ -9081,7 +9081,7 @@
   },
   {
    "name": "LR26_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2721",
    "dtype": "16-bit Unsigned",
@@ -9090,7 +9090,7 @@
   },
   {
    "name": "LR26_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "273400",
    "dtype": "Word 位元（D_Bit）",
@@ -9099,7 +9099,7 @@
   },
   {
    "name": "LR26_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3166",
    "dtype": "16-bit Unsigned",
@@ -9108,7 +9108,7 @@
   },
   {
    "name": "LR27_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2867",
    "dtype": "16-bit Unsigned",
@@ -9117,7 +9117,7 @@
   },
   {
    "name": "LR27_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1107",
    "dtype": "Bit",
@@ -9126,7 +9126,7 @@
   },
   {
    "name": "LR27_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2741",
    "dtype": "16-bit Unsigned",
@@ -9135,7 +9135,7 @@
   },
   {
    "name": "LR27_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "275400",
    "dtype": "Word 位元（D_Bit）",
@@ -9144,7 +9144,7 @@
   },
   {
    "name": "LR27_DONE_B4",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "275404",
    "dtype": "Word 位元（D_Bit）",
@@ -9153,7 +9153,7 @@
   },
   {
    "name": "LR27_DONE_B5",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "275405",
    "dtype": "Word 位元（D_Bit）",
@@ -9162,7 +9162,7 @@
   },
   {
    "name": "LR27_DONE_B6",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "275406",
    "dtype": "Word 位元（D_Bit）",
@@ -9171,7 +9171,7 @@
   },
   {
    "name": "LR27_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3167",
    "dtype": "16-bit Unsigned",
@@ -9180,7 +9180,7 @@
   },
   {
    "name": "LR28_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2868",
    "dtype": "16-bit Unsigned",
@@ -9189,7 +9189,7 @@
   },
   {
    "name": "LR28_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1108",
    "dtype": "Bit",
@@ -9198,7 +9198,7 @@
   },
   {
    "name": "LR28_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2761",
    "dtype": "16-bit Unsigned",
@@ -9207,7 +9207,7 @@
   },
   {
    "name": "LR28_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "277400",
    "dtype": "Word 位元（D_Bit）",
@@ -9216,7 +9216,7 @@
   },
   {
    "name": "LR28_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3168",
    "dtype": "16-bit Unsigned",
@@ -9225,7 +9225,7 @@
   },
   {
    "name": "LR29_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2869",
    "dtype": "16-bit Unsigned",
@@ -9234,7 +9234,7 @@
   },
   {
    "name": "LR29_LONG",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "1109",
    "dtype": "Bit",
@@ -9243,7 +9243,7 @@
   },
   {
    "name": "LR29_MODEL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "2781",
    "dtype": "16-bit Unsigned",
@@ -9252,7 +9252,7 @@
   },
   {
    "name": "LR29_DONE_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "279400",
    "dtype": "Word 位元（D_Bit）",
@@ -9261,7 +9261,7 @@
   },
   {
    "name": "LR29_STOPSIDE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "3169",
    "dtype": "16-bit Unsigned",
@@ -9270,7 +9270,7 @@
   },
   {
    "name": "LR7_TQ_CH",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "7103",
    "dtype": "16-bit Unsigned",
@@ -9279,7 +9279,7 @@
   },
   {
    "name": "TQ0_LAST_T",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6022",
    "dtype": "16-bit Signed",
@@ -9288,7 +9288,7 @@
   },
   {
    "name": "TQ0_LAST_A",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6023",
    "dtype": "16-bit Unsigned",
@@ -9297,7 +9297,7 @@
   },
   {
    "name": "TQ0_LAST_J",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6024",
    "dtype": "16-bit Unsigned",
@@ -9306,7 +9306,7 @@
   },
   {
    "name": "HB_M21",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "21",
    "dtype": "Bit",
@@ -9315,7 +9315,7 @@
   },
   {
    "name": "LR11_TQ_CH",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "7123",
    "dtype": "16-bit Unsigned",
@@ -9324,7 +9324,7 @@
   },
   {
    "name": "TQ1_LAST_T",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6122",
    "dtype": "16-bit Signed",
@@ -9333,7 +9333,7 @@
   },
   {
    "name": "TQ1_LAST_A",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6123",
    "dtype": "16-bit Unsigned",
@@ -9342,7 +9342,7 @@
   },
   {
    "name": "TQ1_LAST_J",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6124",
    "dtype": "16-bit Unsigned",
@@ -9351,7 +9351,7 @@
   },
   {
    "name": "HB_M23",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "23",
    "dtype": "Bit",
@@ -9360,7 +9360,7 @@
   },
   {
    "name": "LR24_TQ_CH",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "7163",
    "dtype": "16-bit Unsigned",
@@ -9369,7 +9369,7 @@
   },
   {
    "name": "TQ3_LAST_T",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6322",
    "dtype": "16-bit Signed",
@@ -9378,7 +9378,7 @@
   },
   {
    "name": "TQ3_LAST_A",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6323",
    "dtype": "16-bit Unsigned",
@@ -9387,7 +9387,7 @@
   },
   {
    "name": "TQ3_LAST_J",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6324",
    "dtype": "16-bit Unsigned",
@@ -9396,7 +9396,7 @@
   },
   {
    "name": "HB_M22",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "M",
    "addr": "22",
    "dtype": "Bit",
@@ -9405,7 +9405,7 @@
   },
   {
    "name": "LEAK_STATE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6210",
    "dtype": "16-bit Unsigned",
@@ -9414,7 +9414,7 @@
   },
   {
    "name": "LEAK_VAL",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6220",
    "dtype": "32-bit Signed",
@@ -9423,7 +9423,7 @@
   },
   {
    "name": "LEAK_JUDGE",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D",
    "addr": "6222",
    "dtype": "16-bit Unsigned",
@@ -9432,7 +9432,7 @@
   },
   {
    "name": "OIL_REQ_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "716700",
    "dtype": "Word 位元（D_Bit）",
@@ -9441,7 +9441,7 @@
   },
   {
    "name": "OIL_RUN_B0",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "635000",
    "dtype": "Word 位元（D_Bit）",
@@ -9450,7 +9450,7 @@
   },
   {
    "name": "OIL_REQ_B1",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "716701",
    "dtype": "Word 位元（D_Bit）",
@@ -9459,7 +9459,7 @@
   },
   {
    "name": "OIL_RUN_B1",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "635001",
    "dtype": "Word 位元（D_Bit）",
@@ -9468,7 +9468,7 @@
   },
   {
    "name": "OIL_REQ_B2",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "716702",
    "dtype": "Word 位元（D_Bit）",
@@ -9477,7 +9477,7 @@
   },
   {
    "name": "OIL_RUN_B2",
-   "plc": "PLC 1",
+   "plc": "FX5S",
    "dev": "D_Bit",
    "addr": "635002",
    "dtype": "Word 位元（D_Bit）",

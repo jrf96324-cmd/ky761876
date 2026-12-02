@@ -53,8 +53,9 @@ ws.column_dimensions["B"].width = 100
 info = [
     ("專案", "AE-1 防忘監控　主控台 9.7 吋 HMI　第一頁「監控」（WD10）"),
     ("依據", "AE-1 防忘監控畫面 PDF p.1 畫面、p.2 PLC 位址對照（主站位址配置表 v1.6，2026-11-27）"),
-    ("HMI 機型", "Weintek 9.7 吋 1024×768（MT8092XE / cMT3092X 擇一，待確認）；橫式"),
-    ("PLC", "三菱（M／L／D 元件、CC-Link）；EBPro 驅動選 MELSEC Q/L/iQ-R Ethernet（待確認），PLC 名稱「PLC 1」"),
+    ("HMI 機型", "Weintek cMT3092X（9.7 吋 1024×768，橫式）；EasyBuilder Pro 6.10"),
+    ("PLC", "三菱 FX5S（iQ-F）乙太網路。EBPro：系統參數 ▸ 裝置清單 ▸ 新增 ▸ 名稱「FX5S」、製造商 Mitsubishi Electric、驅動「Mitsubishi FX5U Binary Mode (Ethernet)」、PLC IP＝FX5S 的 IP、埠 4999、站號 255"),
+    ("GX Works3 設定", "參數 ▸ FX5SCPU ▸ 模組參數 ▸ 乙太網路埠 ▸ 通訊資料代碼＝二進位；對象裝置連接配置 ▸ 拖入「SLMP 連接模組」、協定 TCP、埠號 4999（與 HMI 相同）→ 反映設定並關閉 → 寫入 PLC 後重新上電。HMI 與 PLC 同網段"),
     ("視窗編號", "WD10 監控（本頁）、WD11 機種設定、WD12 訊號分配、WD13 停線紀錄、WD14 單站明細；開機視窗＝WD10"),
     ("背景", "視窗背景色 #161B22（暗色）；字型建議 微軟正黑體，數值字型用同一套避免高度不齊"),
     ("物件數", f"{len(M['objs'])} 個（含靜態文字／矩形）；Address Tag {len(M['tags'])} 筆"),
@@ -90,7 +91,7 @@ cols = ["物件ID", "PDF#", "區域", "EBPro 物件", "X", "Y", "W", "H", "PLC/H
         "資料類型", "R/W", "顯示條件（Visibility）", "狀態／文字／動作", "格式", "備註", "程式狀態"]
 header(ws, cols, [9, 5, 13, 24, 5, 5, 5, 5, 9, 12, 8, 9, 16, 5, 26, 44, 22, 30, 8])
 for r, o in enumerate(M["objs"], 2):
-    plc = "" if not o["dev"] else ("Local HMI" if o["dev"] in ("LW", "LB") else "PLC 1")
+    plc = "" if not o["dev"] else ("Local HMI" if o["dev"] in ("LW", "LB") else "FX5S")
     fill = YEL if o["status"] == "待定" else (ORG if o["status"] == "待寫" and o["dev"] else None)
     body(ws, r, [o["oid"], o["no"], o["area"], o["type"], o["x"], o["y"], o["w"], o["h"], plc, disp(o), o["dev"], o["addr"],
                  o["dtype"], o["rw"] if o["dev"] or o["type"].startswith("Function") else "", o["vis"],
@@ -117,7 +118,7 @@ MACRO = """// 巨集名稱：STOP_TIME　（Macro ▸ 新增；勾「週期執�
 // 功能：D8912 已停線秒數 → LW100 分、LW101 秒，給 #7「已停線 mm:ss」兩個 Numeric 顯示
 macro_command main()
 short sec, mm, ss
-GetData(sec, "PLC 1", D, 8912, 1)
+GetData(sec, "FX5S", D, 8912, 1)
 if sec < 0 then
     sec = 0          // 超過 32767 秒（9 小時）視為異常，顯示 00:00
 end if
@@ -140,8 +141,8 @@ for i, line in enumerate(MACRO.splitlines(), 1):
 ws = wb.create_sheet("待確認")
 header(ws, ["#", "項目", "說明／建議", "負責"], [5, 22, 90, 10])
 todo = [
-    ("HMI 機型", "9.7 吋 1024×768：MT8092XE 或 cMT3092X；cMT 系列字型與物件外觀略有差異", "業主"),
-    ("PLC 驅動", "三菱 Q／L／iQ-R 型號與 Ethernet 通訊埠（MC Protocol 3E 幀）", "電控"),
+    ("D 暫存器範圍（重要）", "D8910~D8912 已超過 iQ-F 預設 D0~D7999；請在 GX Works3 ▸ CPU 參數 ▸ 記憶體／軟元件設定確認 D 點數已擴充（FX5S 能否擴充請查手冊）。否則 HMI 會出現位址錯誤", "PLC"),
+    ("PLC 驅動／埠號", "EBPro 驅動名稱以 6.10 清單為準（FX5U Binary Mode (Ethernet)，iQ-F 共用）；埠 4999 須與 GX Works3 SLMP 模組一致；多台 HMI 每台一個埠", "電控"),
     ("#10 治具編號切換", "D2950（暫存）/ D2954（到位）切換條件暫用 M1007（LR7 有引擎），請確認", "PLC"),
     ("#15/#16 等待上線 0＝無", "Numeric 無法顯示「無」，建議疊一顆 Word Lamp（值 0 顯示「無」、其他透明）", "HMI"),
     ("#17 線上機種卡", "PLC 未整理；暫用 LW110~LW151 保留，建議功能 11 產生機種名、長短、台數、站別起訖", "PLC"),
