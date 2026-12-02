@@ -1,0 +1,16 @@
+// 巨集名稱：STOP_TIME　（Macro ▸ 新增；勾「週期執行」1000 ms，或由 PLC 觸發）
+// 功能：D8912 已停線秒數 → LW100 分、LW101 秒，給 #7「已停線 mm:ss」兩個 Numeric 顯示
+macro_command main()
+short sec, mm, ss
+GetData(sec, "PLC 1", D, 8912, 1)
+if sec < 0 then
+    sec = 0          // 超過 32767 秒（9 小時）視為異常，顯示 00:00
+end if
+mm = sec / 60
+ss = sec % 60
+if mm > 99 then
+    mm = 99
+end if
+SetData(mm, "Local HMI", LW, 100, 1)
+SetData(ss, "Local HMI", LW, 101, 1)
+end macro_command
