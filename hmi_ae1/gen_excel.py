@@ -159,5 +159,23 @@ for r, (a, b, c) in enumerate(todo, 2):
 ws.cell(row=len(todo) + 3, column=2, value="來源").font = Font(name=FN, bold=True)
 ws.cell(row=len(todo) + 3, column=3, value="AE-1 防忘監控畫面（主控台 9.7 吋 HMI）PDF p.1~2；主站位址配置表 v1.6（2026-11-27）").font = Font(name=FN)
 
+
+# ---------- 7. 匯入入口 ----------
+ws = wb.create_sheet("匯入入口", 1)
+header(ws, ["步驟", "要匯入的檔案", "EBPro 6.10 入口（英文介面／中文介面）", "操作", "備註"], [6, 24, 46, 60, 34])
+imp = [
+    ("1", "（無，先建裝置）", "Project ▸ System Parameters ▸ Device ▸ New Device/Server\n專案 ▸ 系統參數 ▸ 裝置清單 ▸ 新增", "名稱 FX5S；Mitsubishi FX5U Binary Mode (Ethernet)；IP、埠 4999、站號 255", "名稱必須是 FX5S，Tag 與巨集才對得上"),
+    ("2", "AddressTag_W10.csv", "Project ▸ Address（Address Tag Library）▸ Import CSV…\n專案 ▸ 位址標籤庫 ▸ 匯入 CSV", "選檔 → 選「取代既有標籤」→ 確定", "欄位格式待 6.10 匯出範本核對"),
+    ("2'", "GX Works3 全域標籤 XML（選用）", "System Parameters ▸ Device ▸ 選 FX5S ▸ Settings ▸ Import Tags\n系統參數 ▸ 裝置 ▸ FX5S ▸ 設定 ▸ 匯入標籤", "GX Works3 匯出全域標籤 XML 後選檔、勾選要用的標籤", "只有 PLC 程式用標籤（Label）時才需要"),
+    ("3", "Macro_STOP_TIME.txt", "Project ▸ Macro ▸ New\n專案 ▸ 巨集 ▸ 新增", "名稱 STOP_TIME → 整段貼上 → Compile 0 錯誤 → 勾「週期執行」1000 ms", "巨集不能匯入檔案，只能貼上"),
+    ("4", "W10_bg.png（對位用）", "Library ▸ Picture ▸ Import\n資料庫 ▸ 圖片庫 ▸ 匯入", "放 WD10 最底層、X0 Y0 1024×768，物件擺完後刪除", ""),
+    ("5", "畫面物件 323 個", "（無匯入入口）", "照「物件建置表」X/Y/W/H 擺放；Object ▸ Bit Lamp / Word Lamp / Numeric / ASCII / Combo Button…", "EBPro 不支援外部檔案匯入物件或視窗"),
+    ("6", "編譯／模擬", "Project ▸ Compile、Offline Simulation / Online Simulation", "Online Simulation 可直接連 FX5S 測試位址", ""),
+    ("7", "下載到 cMT3092X", "Project ▸ Download (PC→HMI)", "乙太網路，填 HMI IP", ""),
+]
+for r, row in enumerate(imp, 2):
+    body(ws, r, list(row))
+    ws.row_dimensions[r].height = 36
+
 wb.save(os.path.join(OUT, "AE-1_HMI_WD10_監控_EBPro建置表.xlsx"))
 print("saved")
