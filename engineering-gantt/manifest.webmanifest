@@ -1,0 +1,20 @@
+{
+  "name": "工程進度管理",
+  "short_name": "工程進度",
+  "description": "工程進度、問題、每日負荷與行事曆便利貼",
+  "lang": "zh-TW",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#2563eb",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "行事曆便利貼", "url": "./index.html?note", "icons": [{"src": "icons/note-192.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "全螢幕看板", "url": "./index.html?board"}
+  ]
+}

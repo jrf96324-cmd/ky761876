@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工程進度管理</title>
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icons/icon-192.png" id="favicon">
 <style>
 :root{
   --bg:#f3f5f9; --panel:#ffffff; --panel-2:#f8fafc; --panel-3:#eef2f7;
@@ -409,7 +411,8 @@ body.board-mode .wrap{display:none}
       <button class="btn" onclick="exportCSV()">⇩ Excel(CSV)</button>
       <button class="btn" onclick="window.print()">列印</button>
       <button class="btn ghost" onclick="toggleTheme()" title="切換深淺色">深/淺</button>
-      <button class="btn" onclick="window.open(location.pathname+'?board','engboard')" title="開啟月曆看板，可輸出 Windows 桌布">🖥 桌布看板</button>
+      <button class="btn hidden" id="installBtn" onclick="installApp()" title="安裝成電腦上的應用程式">⊕ 安裝 App</button>
+      <button class="btn" onclick="openNoteWindow()" title="在螢幕中間開啟行事曆便利貼小視窗（可輸出桌布）">📝 行事曆便利貼</button>
       <button class="btn primary" onclick="openModal(null)">＋ 新增項目</button>
     </div>
   </div>
@@ -1737,7 +1740,7 @@ function initBoard(){
   try{Object.assign(bset,JSON.parse(LS.get(LS_BOARD)||'{}'))}catch(e){}
   if(new URLSearchParams(location.search).has('note'))bset.layout='note';
   if(bset.theme)document.documentElement.dataset.theme=bset.theme;
-  document.body.classList.add('board-mode');document.title='工程看板';
+  document.body.classList.add('board-mode');document.title=bset.layout==='note'?'工程行事曆便利貼':'工程看板';
   $('#board').classList.remove('hidden');
   drawBoard();
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawBoard,150)});
@@ -1986,6 +1989,24 @@ async function boardPNG(){
   }catch(e){console.warn(e);toast('桌布輸出失敗：'+(e&&e.message||e))}
   finally{if(host)host.remove()}
 }
+
+/* ============ App（PWA / 視窗） ============ */
+function openNoteWindow(){
+  const w=Math.round(screen.availWidth*.48), h=Math.round(screen.availHeight*.62);
+  const x=Math.round((screen.availWidth-w)/2)+(screen.availLeft||0), y=Math.round((screen.availHeight-h)/2)+(screen.availTop||0);
+  const win=window.open(location.pathname+'?note','engnote',`popup,width=${w},height=${h},left=${x},top=${y}`);
+  if(win)win.focus();
+}
+let deferredInstall=null;
+function installApp(){if(!deferredInstall)return;deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;$('#installBtn').classList.add('hidden')})}
+if(/^https?:$/.test(location.protocol)){
+  // 透過 http(s)/localhost 開啟時才啟用 PWA（file:// 不支援）
+  const m=document.createElement('link');m.rel='manifest';m.href='manifest.webmanifest';document.head.appendChild(m);
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e)));
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBtn');if(b)b.classList.remove('hidden')});
+  addEventListener('appinstalled',()=>toast('已安裝為 App，可從開始功能表或桌面開啟'));
+}
+if(new URLSearchParams(location.search).has('note')){const f=document.getElementById('favicon');if(f)f.href='icons/note-192.png'}
 
 /* ============ 其他 ============ */
 let toastTimer;
