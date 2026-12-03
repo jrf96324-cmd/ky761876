@@ -8,11 +8,11 @@ if (-not (Test-Path -LiteralPath $html)) { Write-Host "找不到 $html，請保�
 
 $desktop  = [Environment]::GetFolderPath('Desktop')
 $programs = Join-Path ([Environment]::GetFolderPath('Programs')) '工程進度管理'
-$startup  = [Environment]::GetFolderPath('Startup')
+$startDir  = [Environment]::GetFolderPath('Startup')
 $mainName = '工程進度管理.lnk'; $noteName = '工程行事曆便利貼.lnk'
 
 if ($Uninstall) {
-  foreach ($p in @((Join-Path $desktop $mainName), (Join-Path $desktop $noteName), (Join-Path $startup $noteName))) {
+  foreach ($p in @((Join-Path $desktop $mainName), (Join-Path $desktop $noteName), (Join-Path $startDir $noteName))) {
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
   }
   if (Test-Path -LiteralPath $programs) { Remove-Item -LiteralPath $programs -Recurse -Force }
@@ -56,7 +56,7 @@ foreach ($dir in @($desktop, $programs)) {
   New-Lnk (Join-Path $dir $noteName) $noteArgs $noteIco '螢幕中間的行事曆便利貼'
 }
 if ($Startup) {
-  New-Lnk (Join-Path $startup $noteName) $noteArgs $noteIco '開機自動開啟行事曆便利貼'
+  New-Lnk (Join-Path $startDir $noteName) $noteArgs $noteIco '開機自動開啟行事曆便利貼'
   Write-Host '已設定：開機自動開啟「工程行事曆便利貼」。'
 }
 Write-Host ''
