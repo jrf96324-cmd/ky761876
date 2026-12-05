@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="知識庫">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>AI 知識庫</title>
 <style>
 :root{--bg:#f6f7f3;--panel:#fff;--fg:#20231f;--muted:#697069;--line:#dfe4dc;--accent:#2f6f4e;--accent2:#24543d;--work:#2d5f8f;--dao:#a76d1d;--inbox:#7a5aa8;--danger:#b93b3b;--code:#f0f2ee;--shadow:0 6px 20px rgba(31,45,35,.08)}
@@ -811,10 +812,21 @@ function vSettings() {
       <div class="row" style="margin-top:8px"><button class="btn pri sm" id="rSave">儲存規則</button><button class="btn sm" id="rReset">恢復預設</button></div>
     </div>
     <div class="card"><h2>🎨 外觀</h2><button class="btn sm" id="theme">切換深色／淺色</button></div>
-    <div class="card"><h2>📱 加到手機主畫面</h2><div class="muted">iPhone：Safari 分享鈕 →「加入主畫面」。Android：Chrome 選單 →「加到主畫面」。之後就像 App 一樣開啟。</div></div>
+    <div class="card"><h2>📴 離線／單機版</h2>
+      <div class="muted" id="offMode"></div>
+      <div style="margin-top:8px"><b>📱 手機（iPhone／Android）</b><div class="muted">連上網址開一次 → iPhone：Safari 分享鈕 →「加入主畫面」；Android：Chrome 選單 →「安裝應用程式／加到主畫面」。之後從桌面圖示開，<b>沒網路也能用</b>（含 PDF 匯入）。</div></div>
+      <div style="margin-top:8px"><b>💻 Windows 電腦</b><div class="muted">方法 A：用 Edge／Chrome 開網址 → 網址列右邊「安裝」圖示，裝成桌面 App，可離線。<br>方法 B（完全單機，不需網站）：下載下方 zip → 解壓縮到任一資料夾（例如 D:\\AI知識庫）→ 雙擊「開啟知識庫.bat」。可放隨身碟帶著走。</div></div>
+      <label class="row" style="margin-top:8px;gap:6px"><input type="checkbox" id="winWithData" checked> 一併附上目前 ${S.notes.size} 則筆記（電腦端「匯入舊資料」選這個備份檔即可）</label>
+      <div class="row" style="margin-top:6px"><button class="btn pri sm" id="winZip">⬇️ 下載 Windows 單機版（.zip）</button><button class="btn sm" id="pwaInstall" hidden>📲 安裝成 App</button></div>
+      <div class="muted" style="margin-top:6px">⚠️ 每個裝置的資料各自獨立保存。手機↔電腦搬資料：一邊「匯出備份檔」，另一邊「匯入舊資料／還原備份」。離線時「問 AI」無法使用，可用「📋 複製給其他 AI」。</div>
+    </div>
     <div class="card"><h2>⚠️ 其他</h2><div class="row"><button class="btn sm" id="sample">載入範例筆記</button><button class="btn sm danger" id="wipe">清除全部筆記</button></div></div>`;
   navigator.storage?.estimate?.().then(e => { $("#stInfo").textContent = `目前 ${S.notes.size} 則筆記・已用 ${(e.usage / 1024 / 1024).toFixed(1)} MB` + (DB.mem ? "・⚠️ 此瀏覽器無法永久儲存（無痕模式？）" : ""); });
-  $("#xJson").onclick = () => download(`知識庫備份-${today()}.json`, new Blob([JSON.stringify({ app: "ai-knowledge-vault", version: 1, exported: now(), rules: S.rulesText, notes: allNotes() }, null, 1)], { type: "application/json" }));
+  $("#xJson").onclick = () => download(`知識庫備份-${today()}.json`, backupBlob());
+  $("#offMode").innerHTML = "目前：" + (IS_FILE ? "💻 <b>Windows 單機版</b>（從資料夾直接開啟）" : matchMedia("(display-mode: standalone)").matches ? "📲 <b>已安裝的 App</b>（可離線）" : "🌐 網頁版" + (navigator.serviceWorker?.controller ? "（已可離線）" : "")) + (navigator.onLine ? "" : "・目前沒有網路");
+  if (IS_FILE) { $("#winZip").disabled = true; $("#winZip").title = "已是單機版；要給別台電腦，直接複製整個資料夾即可"; }
+  $("#winZip").onclick = async () => { const b = $("#winZip"); b.disabled = true; b.textContent = "打包中…"; try { download(`AI知識庫-Windows單機版-${today()}.zip`, await buildWindowsZip($("#winWithData").checked)); toast("已下載，解壓縮後雙擊「開啟知識庫.bat」"); } catch (e) { toast("打包失敗：" + e.message); } b.disabled = false; b.textContent = "⬇️ 下載 Windows 單機版（.zip）"; };
+  if (installEvt) { $("#pwaInstall").hidden = false; $("#pwaInstall").onclick = async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; $("#pwaInstall").hidden = true; }; }
   $("#xZip").onclick = () => {
     const enc = new TextEncoder(); const used = new Set();
     const files = allNotes().map(n => {
@@ -829,6 +841,26 @@ function vSettings() {
   $("#theme").onclick = () => { document.body.classList.toggle("dark"); localStorage.setItem("vault:dark", document.body.classList.contains("dark") ? "1" : ""); };
   $("#sample").onclick = async () => { await loadSamples(); toast("已載入範例"); };
   $("#wipe").onclick = async () => { if (!confirm("確定清除全部筆記？建議先匯出備份。") || !confirm("再次確認：清除後無法復原")) return; await DB.clear(); S.notes.clear(); S.vec.clear(); updateBadge(); toast("已清除"); location.hash = "#/home"; };
+}
+const IS_FILE = location.protocol === "file:";
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+const backupBlob = () => new Blob([JSON.stringify({ app: "ai-knowledge-vault", version: 1, exported: now(), rules: S.rulesText, notes: allNotes() }, null, 1)], { type: "application/json" });
+const WIN_BAT = `@echo off\r\nrem AI knowledge vault - offline standalone\r\ncd /d "%~dp0"\r\nstart "" msedge --app="%~dp0index.html" --user-data-dir="%LOCALAPPDATA%\\AIKnowledgeVault" 2>nul\r\nif errorlevel 1 start "" "%~dp0index.html"\r\n`;
+const WIN_README = `AI 知識庫 — Windows 單機版\r\n\r\n1. 把整個資料夾放在固定位置（例如 D:\\AI知識庫），不要只複製 index.html，vendor 資料夾要一起。\r\n2. 雙擊「開啟知識庫.bat」：會用 Edge 以獨立視窗開啟（也可直接雙擊 index.html 用瀏覽器開）。\r\n3. 第一次使用：右上 ⚙︎ →「匯入舊資料／還原備份」→ 選「知識庫備份-*.json」（若下載時有附上）。\r\n4. 資料存在這台電腦的瀏覽器資料夾（%LOCALAPPDATA%\\AIKnowledgeVault），不會上傳。請定期在 ⚙︎ 匯出備份。\r\n   注意：資料夾搬到別的位置後，等於新的資料庫，請先匯出備份再搬。\r\n5. 完全不需網路；PDF、Word、Excel、PowerPoint、AI 對話匯出檔都能離線匯入。「問 AI」需要連到伺服器，單機版請用「📋 複製給其他 AI」。\r\n`;
+async function buildWindowsZip(withData) {
+  const get = async p => { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(p + " " + r.status); return new Uint8Array(await r.arrayBuffer()); };
+  const enc = new TextEncoder(), D = "AI知識庫/", bom = s => new Uint8Array([0xEF, 0xBB, 0xBF, ...enc.encode(s)]);
+  const files = [
+    { name: D + "index.html", data: await get("index.html") },
+    { name: D + "vendor/pdfjs-bundle.js", data: await get("vendor/pdfjs-bundle.js") },
+    { name: D + "vendor/pdfjs-LICENSE.txt", data: await get("vendor/pdfjs-LICENSE.txt") },
+    { name: D + "icon-192.png", data: await get("icon-192.png") },
+    { name: D + "開啟知識庫.bat", data: enc.encode(WIN_BAT) },
+    { name: D + "使用說明.txt", data: bom(WIN_README) }
+  ];
+  if (withData) files.push({ name: D + `知識庫備份-${today()}.json`, data: new Uint8Array(await backupBlob().arrayBuffer()) });
+  return makeZip(files);
 }
 function download(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -1043,10 +1075,26 @@ function parseCSV(t) {
   return rows.slice(0, 1000);
 }
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error("載入失敗 " + src)); }; document.head.appendChild(s); }); }
+let pdfLib = null;
+/** PDF 解析元件：先用隨附的離線版 vendor/pdfjs-bundle.js（手機離線、Windows 單機版都能用），沒有才從網路載入 */
+async function getPdfLib() {
+  if (pdfLib) return pdfLib;
+  try {
+    if (!window.PDFJS_BUNDLE) await loadScript("vendor/pdfjs-bundle.js");
+    const B = window.PDFJS_BUNDLE, js = t => URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
+    const lib = await import(js(B.lib)); lib.GlobalWorkerOptions.workerSrc = js(B.worker);
+    class CMapReaderFactory { constructor() {} async fetch({ name }) { const b = B.cmaps[name]; if (!b) throw new Error("缺少字碼表 " + name); return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), isCompressed: true }; } }
+    return pdfLib = { lib, opts: { CMapReaderFactory, useWorkerFetch: false }, local: true };
+  } catch (e) {
+    console.warn("離線 PDF 元件不可用，改用網路版", e);
+    try { const lib = await import(PDFJS + "build/pdf.min.mjs"); lib.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.mjs"; return pdfLib = { lib, opts: { cMapUrl: PDFJS + "cmaps/", cMapPacked: true }, local: false }; }
+    catch { throw new Error("找不到 PDF 解析元件：請確認 vendor 資料夾與 index.html 放在一起，或連上網路"); }
+  }
+}
 async function pdfToMd(buf) {
-  let lib; try { lib = await import(PDFJS + "build/pdf.min.mjs"); } catch { throw new Error("讀 PDF 需要網路（載入 PDF 解析元件失敗）"); }
-  lib.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.mjs";
-  const pdf = await lib.getDocument({ data: buf, cMapUrl: PDFJS + "cmaps/", cMapPacked: true }).promise; const out = [];
+  const { lib, opts } = await getPdfLib();
+  const pdf = await lib.getDocument({ data: buf, ...opts }).promise; const out = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const tc = await (await pdf.getPage(i)).getTextContent(); const lines = []; let line = "", lastY = null;
     for (const it of tc.items) { const y = it.transform?.[5]; if (lastY !== null && Math.abs(y - lastY) > 2) { lines.push(line); line = ""; } line += it.str; lastY = y; if (it.hasEOL) { lines.push(line); line = ""; lastY = null; } }
@@ -1256,6 +1304,7 @@ const AI_CHAR_BUDGET = 150000;
 let aiStatus = null;
 async function getAiStatus() {
   if (aiStatus) return aiStatus;
+  if (location.protocol === "file:") return aiStatus = { enabled: false, standalone: true };
   try { const r = await fetch("/api/ai/status", { credentials: "same-origin" }); aiStatus = r.ok ? await r.json() : { enabled: false }; }
   catch { aiStatus = { enabled: false }; }
   return aiStatus;
@@ -1307,7 +1356,7 @@ function vAsk(seedId) {
       <div class="row" style="margin-top:6px"><button class="btn sm" id="aAdd">＋ 手動加入筆記</button></div>
     </div>`;
   renderChat(); renderPicked();
-  getAiStatus().then(st => { $("#aState").innerHTML = st.enabled ? `已連線 AI（${esc(st.model)}）` : `⚠️ 伺服器尚未設定 AI 金鑰，或目前是離線開啟。可用「📋 複製給其他 AI」，貼到 ChatGPT／Claude App 使用。`; if (!st.enabled) $("#aGo").disabled = true; });
+  getAiStatus().then(st => { $("#aState").innerHTML = st.enabled ? `已連線 AI（${esc(st.model)}）` : st.standalone ? `💻 單機版不連網路，AI 無法直接回答。系統仍會自動挑出相關筆記，按「📋 複製給其他 AI」貼到 ChatGPT／Claude App 使用。` : `⚠️ 伺服器尚未設定 AI 金鑰，或目前是離線開啟。可用「📋 複製給其他 AI」，貼到 ChatGPT／Claude App 使用。`; if (!st.enabled) $("#aGo").disabled = true; });
   const refresh = () => {
     if (!ASK.auto) return renderPicked();
     const q = [$("#aQ").value, ...ASK.history.filter(m => m.role === "user").map(m => m.q || "")].join(" ").trim();
@@ -1522,7 +1571,7 @@ function usedPanel(m) {
       <div>${x.n ? `<span class="chip">${KIND_ICON[kindOf(x.n)] || "📄"} ${esc(kindOf(x.n))}</span>${areaChip(x.n)}${verChip(x.n)}` : `<span class="chip">已不存在</span>`}${x.tags.map(tagChip).join("")}</div>
       ${x.n ? `<div class="muted">版本日期 ${fmtDate(verTime(x.n))}${x.n.file ? "・原始檔 " + esc(x.n.file) : ""}</div>` : ""}</div>`).join(""))}
     ${sec("🗂️ 盤點清單", u.lists.map(l => `<div class="muted">・${esc(l)}</div>`).join(""))}
-    ${sec("🚐 排車資料", u.vehicle.map(v => `<div class="muted">・${esc(v.date)}${v.kw ? "「" + esc(v.kw) + "」" : ""}：${v.trips} 趟、${v.vehicles} 輛車${v.pending ? `、未確認 ${v.pending} 趟` : ""}</div>`).join("") + (u.vehicle.length ? `<a class="btn sm" href="/" target="_blank" rel="noopener" style="margin-top:4px">開啟車輛安排系統</a>` : ""))}
+    ${sec("🚐 排車資料", u.vehicle.map(v => `<div class="muted">・${esc(v.date)}${v.kw ? "「" + esc(v.kw) + "」" : ""}：${v.trips} 趟、${v.vehicles} 輛車${v.pending ? `、未確認 ${v.pending} 趟` : ""}</div>`).join("") + (u.vehicle.length && !IS_FILE ? `<a class="btn sm" href="/" target="_blank" rel="noopener" style="margin-top:4px">開啟車輛安排系統</a>` : ""))}
     ${sec("📎 AI 產生的檔案", m.files.map(f => `<div style="margin:4px 0"><a class="btn sm" href="${fileUrl(f)}" target="_blank" rel="noopener">⬇️ ${esc(f.name || "檔案")}</a> <span class="muted">${esc(f.mime || "")} ${fmtSize(f.size)}</span>${/^image\//.test(f.mime || "") ? `<img src="${fileUrl(f)}" alt="${esc(f.name)}" style="max-width:100%;display:block;margin-top:4px;border-radius:8px">` : ""}</div>`).join(""))}
     ${sec("💾 AI 新增的筆記", u.saved.map(t => { const n = byTitle(t); return n ? `<a class="chip" href="#/note/${n.id}">${esc(t)}</a>` : `<span class="chip">${esc(t)}</span>`; }).join(""))}
     <div class="muted" style="margin-top:8px">ℹ️ 模型 ${esc(u.model || "-")}・${u.rounds} 次呼叫・${m.steps.length} 個步驟${u.code ? `（程式 ${u.code} 次）` : ""}・用量 輸入 ${u.input.toLocaleString()}／輸出 ${u.output.toLocaleString()} tokens${u.cacheRead ? `（快取 ${u.cacheRead.toLocaleString()}）` : ""}${m.elapsed != null ? `・耗時 ${m.elapsed} 秒` : ""}</div>
@@ -1584,6 +1633,11 @@ window.addEventListener("hashchange", route);
   for (const n of await DB.all()) { n.tags ||= []; S.notes.set(n.id, n); }
   if (!S.notes.size && !(await DB.getMeta("seeded"))) { await loadSamples(); await DB.setMeta("seeded", true); }
   updateBadge(); route();
+  // 安裝成 App／離線快取（只在網址開啟時；Windows 單機版從資料夾開啟不需要）
+  if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest.webmanifest"; document.head.appendChild(l);
+    navigator.serviceWorker.register("sw.js").catch(e => console.warn("離線快取註冊失敗", e));
+  }
 })();
 </script>
 </body>

@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "^4.10.38"
   }
 }

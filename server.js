@@ -9,7 +9,9 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
-const vaultFile = path.join(__dirname, "knowledge-vault", "index.html");
+const vaultDir = path.join(__dirname, "knowledge-vault");
+// 知識庫的靜態檔（不含任何資料，資料只存在使用者瀏覽器）：公開提供，讓手機能安裝成離線 App
+const VAULT_STATIC = new Set(["index.html", "sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendor/pdfjs-bundle.js", "vendor/pdfjs-LICENSE.txt"]);
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
 const dataFile = path.join(dataDir, "arrangements.json");
 const authFile = path.join(dataDir, "auth.json");
@@ -54,7 +56,10 @@ const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml"
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8"
 };
 
 async function ensureDataFile() {
@@ -335,6 +340,21 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === "/vault" && req.method === "GET") {
+      sendRedirect(res, "/vault/");
+      return;
+    }
+
+    if (url.pathname.startsWith("/vault/") && req.method === "GET") {
+      const rel = url.pathname.slice(7) || "index.html";
+      if (!VAULT_STATIC.has(rel)) { sendJson(res, 404, { error: "找不到檔案" }); return; }
+      const headers = { "Content-Type": mimeTypes[path.extname(rel)] || "application/octet-stream", "Cache-Control": rel.startsWith("vendor/") || rel.endsWith(".png") ? "public, max-age=604800" : "no-cache" };
+      if (rel === "sw.js") headers["Service-Worker-Allowed"] = "/vault/";
+      res.writeHead(200, headers);
+      createReadStream(path.join(vaultDir, rel)).pipe(res);
+      return;
+    }
+
     if (url.pathname === "/login.html" && req.method === "GET") {
       const filePath = path.join(publicDir, "login.html");
       res.writeHead(200, { "Content-Type": mimeTypes[".html"], "Cache-Control": "no-store" });
@@ -411,12 +431,6 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       sendRedirect(res, "/login.html");
-      return;
-    }
-
-    if ((url.pathname === "/vault" || url.pathname === "/vault/") && req.method === "GET") {
-      res.writeHead(200, { "Content-Type": mimeTypes[".html"], "Cache-Control": "no-cache" });
-      createReadStream(vaultFile).pipe(res);
       return;
     }
 
