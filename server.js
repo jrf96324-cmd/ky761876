@@ -137,10 +137,69 @@ function getLanAddresses() {
 await ensureDataFile();
 
 function notesBlock(notes) {
-  if (!notes.length) return "〈知識庫筆記〉（這次沒有提供相關筆記）";
-  return "〈知識庫筆記〉\n" + notes.map((n, i) =>
+  if (!notes.length) return "〈知識庫筆記〉（這次沒有預先提供筆記，需要時請用 search_notes / read_note 工具查詢）";
+  return "〈知識庫筆記〉（預先挑選的相關筆記；不足時可用工具再查）\n" + notes.map((n, i) =>
     `<note index="${i + 1}" title="${n.title}" area="${n.area}" category="${n.cat}" type="${n.kind}" date="${n.date}">\n${n.content}\n</note>`
   ).join("\n\n");
+}
+
+// 這些工具由手機端（瀏覽器）執行，因為知識庫資料存在手機裡；排車資料由手機端呼叫 /api/arrangements 取得
+const CLIENT_TOOLS = [
+  {
+    name: "search_notes",
+    description: "在使用者的知識庫中全文搜尋筆記（只回傳最新版），回傳標題、區域、分類、類型、日期與摘要。需要更多資料時先用這個找。",
+    input_schema: { type: "object", properties: {
+      query: { type: "string", description: "關鍵字，可多個以空白分隔，可用 #標籤" },
+      area: { type: "string", enum: ["工作", "道場", "收件匣"], description: "限定區域（可省略）" },
+      limit: { type: "integer", description: "最多幾筆，預設 10，最多 30" }
+    }, required: ["query"] }
+  },
+  {
+    name: "read_note",
+    description: "讀取一則筆記的完整內容（含類型、版本、日期）。標題需完全相同，可從 search_notes 或 list_notes 取得。",
+    input_schema: { type: "object", properties: { title: { type: "string" } }, required: ["title"] }
+  },
+  {
+    name: "list_notes",
+    description: "列出某區域／分類／標籤下的筆記標題（最多 100 筆），用於盤點或統計。",
+    input_schema: { type: "object", properties: {
+      area: { type: "string", enum: ["工作", "道場", "收件匣"] },
+      category: { type: "string" },
+      tag: { type: "string" }
+    } }
+  },
+  {
+    name: "get_vehicle_arrangements",
+    description: "讀取「全道親車輛安排系統」的資料：車輛（車牌、司機、座位）與趟次（日期、時間、活動、路線、乘客、狀態）。可指定日期 YYYY-MM-DD 或活動關鍵字篩選。",
+    input_schema: { type: "object", properties: {
+      date: { type: "string", description: "YYYY-MM-DD，可省略" },
+      keyword: { type: "string", description: "活動或路線關鍵字，可省略" }
+    } }
+  },
+  {
+    name: "save_note",
+    description: "把整理好的成果存成知識庫新筆記（使用者會先確認）。只在使用者要求保存、或產出明顯需要保存的文件時使用。",
+    input_schema: { type: "object", properties: {
+      title: { type: "string" }, content: { type: "string", description: "Markdown 內容" },
+      area: { type: "string", enum: ["工作", "道場"] }, category: { type: "string" },
+      tags: { type: "array", items: { type: "string" } }
+    }, required: ["title", "content"] }
+  }
+].map((t) => ({ ...t, eager_input_streaming: true }));
+
+const CODE_TOOL = { type: "code_execution_20260521", name: "code_execution" };
+const AI_TOOL_HINT = `
+可用工具：
+- search_notes / read_note / list_notes：查詢使用者知識庫（資料在使用者手機）。
+- get_vehicle_arrangements：讀取車輛安排系統資料。
+- save_note：存成新筆記（需使用者同意）。
+- code_execution（若有提供）：在隔離的 Python 環境執行程式，用於計算（估價加總、節拍/CT/UPH、ROI、統計）、整理表格、產生圖表或 Excel/CSV 檔。需要的資料請先用工具讀取，再寫進程式中。產生檔案時存到目前目錄，使用者可下載。
+需要精確數字時務必用程式計算，不要心算。`;
+
+function cleanBlocks(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return null;
+  return content.filter((b) => b && typeof b === "object" && typeof b.type === "string");
 }
 
 async function handleAi(req, res) {
@@ -149,8 +208,8 @@ async function handleAi(req, res) {
     return;
   }
   const raw = await readBody(req);
-  if (raw.length > 1_500_000) {
-    sendJson(res, 413, { error: "選取的筆記太多，請減少後再試" });
+  if (raw.length > 3_000_000) {
+    sendJson(res, 413, { error: "對話或筆記太多，請開新對話或減少筆記" });
     return;
   }
   const body = JSON.parse(raw || "{}");
@@ -159,54 +218,100 @@ async function handleAi(req, res) {
     title: str(n.title, 200).replace(/"/g, "'"), area: str(n.area, 20), cat: str(n.cat, 40),
     kind: str(n.kind, 40), date: str(n.date, 40), content: str(n.content, 400_000)
   }));
+  // 對話以 API 原始格式往返（含 thinking、tool_use、tool_result 區塊），不可改動內容
   const messages = (Array.isArray(body.messages) ? body.messages : [])
-    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .slice(-20)
-    .map((m) => ({ role: m.role, content: m.content }));
-  if (!messages.length || messages[0].role !== "user" || messages[messages.length - 1].role !== "user") {
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .map((m) => ({ role: m.role, content: cleanBlocks(m.content) }))
+    .filter((m) => m.content && m.content.length);
+  if (!messages.length || messages[0].role !== "user") {
     sendJson(res, 400, { error: "問題格式不正確" });
     return;
   }
+  const useCode = body.code !== false;
+  let container = typeof body.container === "string" && body.container ? body.container : undefined;
 
-  const stream = ai.beta.messages.stream({
-    model: aiModel,
-    max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "medium" },
-    system: [
-      { type: "text", text: AI_SYSTEM },
-      { type: "text", text: notesBlock(notes), cache_control: { type: "ephemeral" } }
-    ],
-    messages
-  });
-  req.on("close", () => { if (!res.writableEnded) stream.abort(); });
-
-  let started = false;
-  stream.on("text", (delta) => {
-    if (!started) {
-      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
-      started = true;
-    }
-    res.write(delta);
-  });
+  res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+  const send = (obj) => res.write(JSON.stringify(obj) + "\n");
+  let current = null;
+  req.on("close", () => { if (!res.writableEnded) current?.abort(); });
 
   try {
-    const final = await stream.finalMessage();
-    if (!started) res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
-    if (final.stop_reason === "refusal") res.write("\n\n（AI 無法回答這個問題）");
-    else if (final.stop_reason === "max_tokens") res.write("\n\n（回答太長已被截斷，可請 AI「繼續」）");
+    // pause_turn（伺服器端工具執行較久）時自動接續，最多 6 次
+    for (let round = 0; round < 6; round++) {
+      current = ai.beta.messages.stream({
+        model: aiModel,
+        max_tokens: 32000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: [
+          { type: "text", text: AI_SYSTEM + AI_TOOL_HINT },
+          { type: "text", text: notesBlock(notes), cache_control: { type: "ephemeral" } }
+        ],
+        tools: useCode ? [...CLIENT_TOOLS, CODE_TOOL] : CLIENT_TOOLS,
+        ...(container ? { container } : {}),
+        messages
+      });
+      current.on("text", (d) => send({ t: "text", d }));
+      const msg = await current.finalMessage();
+      if (msg.container?.id) container = msg.container.id;
+
+      // 把程式執行過程與結果回報給手機
+      const codeInputs = new Map();
+      for (const b of msg.content) {
+        if (b.type === "server_tool_use") codeInputs.set(b.id, b.input);
+        if (b.type === "bash_code_execution_tool_result" || b.type === "code_execution_tool_result" || b.type === "text_editor_code_execution_tool_result") {
+          const r = b.content || {};
+          const input = codeInputs.get(b.tool_use_id) || {};
+          send({
+            t: "code", kind: b.type,
+            code: str(input.command ?? input.code ?? input.file_text ?? input.path ?? "", 20_000),
+            stdout: str(r.stdout ?? r.content?.toString?.() ?? "", 20_000), stderr: str(r.stderr, 5_000),
+            rc: r.return_code ?? null, error: r.error_code ?? null,
+            files: (Array.isArray(r.content) ? r.content : []).filter((f) => f?.file_id).map((f) => f.file_id)
+          });
+        }
+      }
+      messages.push({ role: "assistant", content: msg.content });
+      send({ t: "assistant", content: msg.content });
+      if (msg.stop_reason === "pause_turn") continue;
+      send({ t: "done", stop_reason: msg.stop_reason, container: container ?? null });
+      res.end();
+      return;
+    }
+    send({ t: "done", stop_reason: "pause_limit", container: container ?? null });
     res.end();
   } catch (error) {
     if (error instanceof Anthropic.APIUserAbortError) return;
     let message = "AI 服務發生錯誤";
     if (error instanceof Anthropic.AuthenticationError) message = "API 金鑰無效，請檢查 ANTHROPIC_API_KEY";
     else if (error instanceof Anthropic.RateLimitError) message = "AI 使用量已達上限，請稍後再試";
-    else if (error instanceof Anthropic.BadRequestError) message = "請求內容有誤（可能筆記太多）：" + error.message;
+    else if (error instanceof Anthropic.BadRequestError) message = "請求內容有誤：" + error.message;
     else if (error instanceof Anthropic.APIError) message = `AI 服務錯誤 ${error.status ?? ""}：${error.message}`;
     else if (error instanceof Error) message = error.message;
-    if (started) res.end(`\n\n⚠️ ${message}`);
-    else sendJson(res, 502, { error: message });
+    send({ t: "error", message });
+    res.end();
+  }
+}
+
+// 下載 AI 程式產生的檔案（圖表、Excel…）
+async function handleAiFile(res, fileId) {
+  if (!ai || !/^[\w-]{4,200}$/.test(fileId)) { sendJson(res, 400, { error: "檔案代碼不正確" }); return; }
+  try {
+    const meta = await ai.files.retrieveMetadata(fileId);
+    const dl = await ai.files.download(fileId);
+    const buf = Buffer.from(await dl.arrayBuffer());
+    const name = path.basename(meta.filename || "file").replace(/[\r\n"]/g, "_") || "file";
+    res.writeHead(200, {
+      "Content-Type": meta.mime_type || "application/octet-stream",
+      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
+      "Cache-Control": "private, max-age=3600"
+    });
+    res.end(buf);
+  } catch (error) {
+    if (error instanceof Anthropic.NotFoundError) sendJson(res, 404, { error: "檔案不存在或已過期" });
+    else if (error instanceof Anthropic.APIError) sendJson(res, 502, { error: `無法取得檔案：${error.message}` });
+    else sendJson(res, 500, { error: "無法取得檔案" });
   }
 }
 
@@ -306,7 +411,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === "/api/ai/status" && req.method === "GET") {
-      sendJson(res, 200, { enabled: Boolean(ai), model: aiModel });
+      sendJson(res, 200, { enabled: Boolean(ai), model: aiModel, tools: true });
+      return;
+    }
+
+    if (url.pathname === "/api/ai/file" && req.method === "GET") {
+      await handleAiFile(res, url.searchParams.get("id") || "");
       return;
     }
 

@@ -45,7 +45,20 @@
 - 回答以串流顯示，標註來源 [[筆記]]，可「繼續追問」，或「💾 存成筆記」（自動分類、連回參考筆記）。
 - 沒設定金鑰或離線時：「📋 複製給其他 AI」會把問題＋相關筆記一起複製，貼到 ChatGPT／Claude App 即可。
 
-**啟用方式（伺服器端）**：在 Render 的 Environment 加入 `ANTHROPIC_API_KEY`（到 https://platform.claude.com 建立 API 金鑰）。金鑰只存在伺服器，手機看不到；需登入才能使用。使用 Claude Opus 5.5，依 API 用量計費（每次約數千到數萬 tokens）。
+### AI 執行程式與連接資料（工具）
+AI 會依問題自己決定要呼叫哪些工具，畫面上「🔧 AI 執行了 N 個步驟」可展開查看每一步：
+
+| 工具 | 執行位置 | 作用 |
+|---|---|---|
+| search_notes / read_note / list_notes | 手機（知識庫在手機） | 搜尋、讀取、盤點筆記（只取最新版，並告知版本） |
+| get_vehicle_arrangements | 手機 → 伺服器 `/api/arrangements` | 讀取全道親車輛安排系統的車輛與趟次 |
+| save_note | 手機 | 存成新筆記，**每次都先跳出確認** |
+| code_execution | Anthropic 隔離沙盒 | 執行 Python：估價加總、CT/UPH、ROI、統計、圖表、產生 Excel/CSV（可下載） |
+
+- 可取消勾選「允許 AI 執行程式」。程式沙盒無法連網、也碰不到你的手機與伺服器；資料由 AI 先用工具讀取後寫進程式。
+- 新增其他資料來源（ERP、資料庫、Google 試算表…）的做法：在 `server.js` 的 `CLIENT_TOOLS` 加工具定義，並在 `knowledge-vault/index.html` 的 `AI_TOOLS` 加執行函式（或在伺服器端提供 API 給它呼叫）。
+
+**啟用方式（伺服器端）**：在 Render 的 Environment 加入 `ANTHROPIC_API_KEY`（到 https://platform.claude.com 建立 API 金鑰）。金鑰只存在伺服器，手機看不到；需登入才能使用。使用 Claude Opus 5.5，依 API 用量計費（每次約數千到數萬 tokens；執行程式另計沙盒使用時間）。
 
 ## 類 Obsidian 功能
 `[[雙向連結]]`、反向連結、`![[內嵌筆記]]`、`#標籤`、可勾選待辦、表格、提示框 `> [!note]`、關聯圖、相關筆記、全文搜尋。
