@@ -1358,8 +1358,14 @@ function renderChat() {
     if (c) { navigator.clipboard?.writeText(ASK.history[+c.dataset.copy].content).then(() => toast("已複製"), () => toast("無法複製")); }
     if (s) {
       const a = ASK.history[+s.dataset.save], q = ASK.history[+s.dataset.save - 1];
-      const refs = a.refs || [];
-      const content = `${a.content}\n\n---\n> [!question] 問題\n> ${(q.q || q.content).replace(/\n/g, "\n> ")}\n\n參考筆記：${refs.map(t => `[[${t}]]`).join("、") || "無"}`;
+      const u = a.used; const refs = u ? [...u.notes.keys()].filter(t => byTitle(t)) : (a.refs || []);
+      const src = u ? [
+        `- 筆記：${[...u.notes].filter(([t]) => byTitle(t)).map(([t, g]) => `[[${t}]]（${[...g].join("、")}）`).join("、") || "無"}`,
+        u.vehicle.length ? `- 排車資料：${u.vehicle.map(v => `${v.date} ${v.trips} 趟`).join("、")}` : "",
+        a.files.length ? `- AI 產生檔案：${a.files.map(f => `[${(f.name || "檔案").replace(/[\[\]]/g, "")}](${fileUrl(f)})`).join("、")}` : "",
+        `- 模型 ${u.model}・用量 輸入 ${u.input}／輸出 ${u.output} tokens・${fmtDate(now())}`
+      ].filter(Boolean).join("\n") : `參考筆記：${refs.map(t => `[[${t}]]`).join("、") || "無"}`;
+      const content = `${a.content}\n\n---\n> [!question] 問題\n> ${(q.q || q.content).replace(/\n/g, "\n> ")}\n\n## 📚 AI 使用的資料\n${src}`;
       const title0 = "AI：" + autoTitle(q.q || q.content).slice(0, 28); let title = title0, j = 2; while (byTitle(title)) title = `${title0} (${j++})`;
       const c2 = classify(title, content);
       const n = { id: uid(), title, area: c2.area, cat: c2.cat, tags: [...new Set([...c2.tags, "AI問答"])], source: "Claude（知識庫問答）", kind: "AI 收集", srcTime: now(), content, created: now(), updated: now(), pinned: false, confirmed: false };
@@ -1434,7 +1440,10 @@ async function askAI() {
   const q = $("#aQ").value.trim(); if (!q && !ASK.preset) return toast("請先輸入問題");
   const { notes } = contextNotes(); const content = buildPrompt(q);
   ASK.history.push({ role: "user", content, q: q || ASK_PRESETS[ASK.preset][0] });
-  const ans = { role: "assistant", content: "", steps: [], files: [], refs: notes.map(n => n.title) }; ASK.history.push(ans);
+  const ans = { role: "assistant", content: "", steps: [], files: [], refs: notes.map(n => n.title), started: Date.now(),
+    used: { notes: new Map(), lists: [], vehicle: [], saved: [], code: 0, model: "", input: 0, output: 0, cacheRead: 0, rounds: 0 } };
+  notes.forEach(n => useNote(ans.used, n.title, "預先提供"));
+  ASK.history.push(ans);
   ASK.api.push({ role: "user", content });
   $("#aQ").value = ""; ASK.busy = true; ASK.ctrl = new AbortController();
   const btn = $("#aGo"); btn.textContent = "⏹ 停止"; $("#aState").textContent = `AI 正在閱讀 ${notes.length} 則筆記…`;
@@ -1448,7 +1457,8 @@ async function askAI() {
       let done = null;
       await readNdjson(r, ev => {
         if (ev.t === "text") { ans.content += ev.d; paint(); }
-        else if (ev.t === "code") { ans.steps.push({ icon: "🐍", label: "執行程式", code: ev.code, out: ev.error ? `⚠️ ${ev.error}` : (ev.stdout || ev.stderr || "") + (ev.rc ? `\n（結束代碼 ${ev.rc}）` : "") }); ans.files.push(...ev.files); $("#aState").textContent = "AI 正在執行程式…"; paint(true); }
+        else if (ev.t === "usage") { const u = ans.used; u.model = ev.model || u.model; u.input += ev.input; u.output += ev.output; u.cacheRead += ev.cache_read; u.rounds++; }
+        else if (ev.t === "code") { ans.used.code++; ans.steps.push({ icon: "🐍", label: "執行程式", code: ev.code, out: ev.error ? `⚠️ ${ev.error}` : (ev.stdout || ev.stderr || "") + (ev.rc ? `\n（結束代碼 ${ev.rc}）` : "") }); ans.files.push(...ev.files); $("#aState").textContent = "AI 正在執行程式…"; paint(true); }
         else if (ev.t === "assistant") ASK.api.push({ role: "assistant", content: ev.content });
         else if (ev.t === "done") { done = ev; if (ev.container) ASK.container = ev.container; }
         else if (ev.t === "error") throw new Error(ev.message);
@@ -1464,7 +1474,7 @@ async function askAI() {
         const tool = AI_TOOLS[c.name]; const input = c.input && typeof c.input === "object" ? c.input : {};
         const st = { icon: tool?.icon || "🔧", label: tool ? tool.label(input) : c.name, out: "…" }; ans.steps.push(st);
         $("#aState").textContent = `AI 正在${st.label}…`; paint(true);
-        try { if (!tool) throw new Error(`沒有這個工具：${c.name}`); const out = String(await tool.run(input)); st.out = out.length > 400 ? out.slice(0, 400) + "…" : out; results.push({ type: "tool_result", tool_use_id: c.id, content: out }); }
+        try { if (!tool) throw new Error(`沒有這個工具：${c.name}`); const out = String(await tool.run(input)); recordUse(ans.used, c.name, input, out); st.out = out.length > 400 ? out.slice(0, 400) + "…" : out; results.push({ type: "tool_result", tool_use_id: c.id, content: out }); }
         catch (e) { st.out = "⚠️ " + e.message; results.push({ type: "tool_result", tool_use_id: c.id, is_error: true, content: e.message }); }
       }
       ASK.api.push({ role: "user", content: results });
@@ -1481,15 +1491,48 @@ async function askAI() {
       if (pend.length) ASK.api.push({ role: "user", content: pend.map(b => ({ type: "tool_result", tool_use_id: b.id, is_error: true, content: "使用者已停止" })) });
     }
   }
+  for (const m of ans.content.matchAll(/\[\[([^\]|#]+)/g)) if (byTitle(m[1].trim())) useNote(ans.used, byTitle(m[1].trim()).title, "回答引用");
+  ans.elapsed = Math.round((Date.now() - ans.started) / 1000);
   ans.done = true; ASK.busy = false; btn.textContent = "🤖 繼續追問"; renderChat();
   if (!$("#aNew")) { btn.insertAdjacentHTML("afterend", `<button class="btn sm" id="aNew" style="margin-left:auto">🆕 新對話</button>`); $("#aNew").onclick = newAskChat; }
+}
+function useNote(u, title, tag) { if (!u.notes.has(title)) u.notes.set(title, new Set()); u.notes.get(title).add(tag); }
+function recordUse(u, name, i, out) {
+  try {
+    if (name === "save_note") { const m = out.match(/已儲存為「(.+?)」/); if (m) { u.saved.push(m[1]); useNote(u, m[1], "AI 新增"); } return; }
+    const d = JSON.parse(out);
+    if (name === "search_notes") d.results.forEach(r => useNote(u, r.title, "搜尋到"));
+    else if (name === "read_note") useNote(u, d.title, "AI 讀取");
+    else if (name === "list_notes") u.lists.push(`${[i.area, i.category, i.tag].filter(Boolean).join(" / ") || "全部"}：${d.total} 則`);
+    else if (name === "get_vehicle_arrangements") u.vehicle.push({ date: i.date || "全部日期", kw: i.keyword || "", trips: d.trips.length, vehicles: d.vehicles.length, pending: d.trips.filter(t => t.status !== "已確認").length });
+  } catch { }
+}
+const fmtSize = b => !b ? "" : b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB";
+const fileUrl = f => `/api/ai/file?id=${encodeURIComponent(f.id || f)}`;
+const TAG_ORDER = ["回答引用", "AI 讀取", "預先提供", "搜尋到", "AI 新增"];
+function usedPanel(m) {
+  const u = m.used; if (!u) return "";
+  const notes = [...u.notes].map(([t, tags]) => ({ t, tags: [...tags].sort((a, b) => TAG_ORDER.indexOf(a) - TAG_ORDER.indexOf(b)), n: byTitle(t) }))
+    .sort((a, b) => TAG_ORDER.indexOf(a.tags[0]) - TAG_ORDER.indexOf(b.tags[0]));
+  const cited = notes.filter(x => x.tags.includes("回答引用")).length;
+  const tagChip = g => `<span class="chip" style="${g === "回答引用" ? "color:var(--accent);border-color:var(--accent)" : g === "AI 讀取" ? "color:var(--work);border-color:var(--work)" : ""}">${g === "回答引用" ? "✅ " : ""}${esc(g)}</span>`;
+  const sec = (h, body) => body ? `<div style="margin-top:8px"><b>${h}</b>${body}</div>` : "";
+  return `<details class="card" style="margin:8px 0;box-shadow:none"${m.done ? " open" : ""}><summary><b>📚 這次 AI 用到的資料</b> <span class="muted">筆記 ${notes.length}（引用 ${cited}）${u.vehicle.length ? "・排車資料" : ""}${u.code ? "・程式 " + u.code + " 次" : ""}${m.files.length ? "・檔案 " + m.files.length : ""}</span></summary>
+    ${sec(`📄 筆記（${notes.length}）`, notes.map(x => `<div class="item" style="padding:6px 0">${x.n ? `<a href="#/note/${x.n.id}">${esc(x.t)}</a>` : esc(x.t)}
+      <div>${x.n ? `<span class="chip">${KIND_ICON[kindOf(x.n)] || "📄"} ${esc(kindOf(x.n))}</span>${areaChip(x.n)}${verChip(x.n)}` : `<span class="chip">已不存在</span>`}${x.tags.map(tagChip).join("")}</div>
+      ${x.n ? `<div class="muted">版本日期 ${fmtDate(verTime(x.n))}${x.n.file ? "・原始檔 " + esc(x.n.file) : ""}</div>` : ""}</div>`).join(""))}
+    ${sec("🗂️ 盤點清單", u.lists.map(l => `<div class="muted">・${esc(l)}</div>`).join(""))}
+    ${sec("🚐 排車資料", u.vehicle.map(v => `<div class="muted">・${esc(v.date)}${v.kw ? "「" + esc(v.kw) + "」" : ""}：${v.trips} 趟、${v.vehicles} 輛車${v.pending ? `、未確認 ${v.pending} 趟` : ""}</div>`).join("") + (u.vehicle.length ? `<a class="btn sm" href="/" target="_blank" rel="noopener" style="margin-top:4px">開啟車輛安排系統</a>` : ""))}
+    ${sec("📎 AI 產生的檔案", m.files.map(f => `<div style="margin:4px 0"><a class="btn sm" href="${fileUrl(f)}" target="_blank" rel="noopener">⬇️ ${esc(f.name || "檔案")}</a> <span class="muted">${esc(f.mime || "")} ${fmtSize(f.size)}</span>${/^image\//.test(f.mime || "") ? `<img src="${fileUrl(f)}" alt="${esc(f.name)}" style="max-width:100%;display:block;margin-top:4px;border-radius:8px">` : ""}</div>`).join(""))}
+    ${sec("💾 AI 新增的筆記", u.saved.map(t => { const n = byTitle(t); return n ? `<a class="chip" href="#/note/${n.id}">${esc(t)}</a>` : `<span class="chip">${esc(t)}</span>`; }).join(""))}
+    <div class="muted" style="margin-top:8px">ℹ️ 模型 ${esc(u.model || "-")}・${u.rounds} 次呼叫・${m.steps.length} 個步驟${u.code ? `（程式 ${u.code} 次）` : ""}・用量 輸入 ${u.input.toLocaleString()}／輸出 ${u.output.toLocaleString()} tokens${u.cacheRead ? `（快取 ${u.cacheRead.toLocaleString()}）` : ""}${m.elapsed != null ? `・耗時 ${m.elapsed} 秒` : ""}</div>
+  </details>`;
 }
 function newAskChat() { ASK.history = []; ASK.api = []; ASK.container = null; ASK.picked = new Map(); route(); }
 function ansHtml(m) {
   mdDepth = 0;
   const steps = m.steps?.length ? `<details class="muted" style="margin:4px 0 8px"${m.done ? "" : " open"}><summary>🔧 AI 執行了 ${m.steps.length} 個步驟</summary>${m.steps.map(s => `<div style="margin:6px 0"><div>${s.icon} ${esc(s.label)}</div>${s.code ? `<pre style="font-size:12px;max-height:180px;overflow:auto"><code>${esc(s.code)}</code></pre>` : ""}${s.out ? `<pre style="font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap">${esc(s.out)}</pre>` : ""}</div>`).join("")}</details>` : "";
-  const files = m.files?.length ? `<div style="margin:6px 0">${m.files.map((f, i) => `<div><a class="btn sm" href="/api/ai/file?id=${encodeURIComponent(f)}" target="_blank" rel="noopener">📎 AI 產生的檔案 ${i + 1}</a><img src="/api/ai/file?id=${encodeURIComponent(f)}" alt="" style="max-width:100%;display:block;margin-top:4px" onerror="this.remove()"></div>`).join("")}</div>` : "";
-  return steps + md(m.content || (m.done ? "" : "…")) + files;
+  return steps + md(m.content || (m.done ? "" : "…")) + usedPanel(m);
 }
 
 /* =================== 路由 =================== */

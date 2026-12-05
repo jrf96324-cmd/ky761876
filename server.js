@@ -255,6 +255,11 @@ async function handleAi(req, res) {
       current.on("text", (d) => send({ t: "text", d }));
       const msg = await current.finalMessage();
       if (msg.container?.id) container = msg.container.id;
+      send({
+        t: "usage", model: msg.model,
+        input: msg.usage?.input_tokens ?? 0, output: msg.usage?.output_tokens ?? 0,
+        cache_read: msg.usage?.cache_read_input_tokens ?? 0, cache_write: msg.usage?.cache_creation_input_tokens ?? 0
+      });
 
       // 把程式執行過程與結果回報給手機
       const codeInputs = new Map();
@@ -263,12 +268,17 @@ async function handleAi(req, res) {
         if (b.type === "bash_code_execution_tool_result" || b.type === "code_execution_tool_result" || b.type === "text_editor_code_execution_tool_result") {
           const r = b.content || {};
           const input = codeInputs.get(b.tool_use_id) || {};
+          const ids = (Array.isArray(r.content) ? r.content : []).filter((f) => f?.file_id).map((f) => f.file_id);
+          const files = await Promise.all(ids.map(async (id) => {
+            try { const m = await ai.files.retrieveMetadata(id); return { id, name: m.filename, mime: m.mime_type, size: m.size_bytes }; }
+            catch { return { id, name: id, mime: "", size: 0 }; }
+          }));
           send({
             t: "code", kind: b.type,
             code: str(input.command ?? input.code ?? input.file_text ?? input.path ?? "", 20_000),
             stdout: str(r.stdout ?? r.content?.toString?.() ?? "", 20_000), stderr: str(r.stderr, 5_000),
             rc: r.return_code ?? null, error: r.error_code ?? null,
-            files: (Array.isArray(r.content) ? r.content : []).filter((f) => f?.file_id).map((f) => f.file_id)
+            files
           });
         }
       }
