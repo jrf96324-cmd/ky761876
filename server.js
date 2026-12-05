@@ -8,6 +8,7 @@ import os from "node:os";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
+const vaultFile = path.join(__dirname, "knowledge-vault", "index.html");
 const dataDir = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
 const dataFile = path.join(dataDir, "arrangements.json");
 const authFile = path.join(dataDir, "auth.json");
@@ -209,6 +210,12 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       sendRedirect(res, "/login.html");
+      return;
+    }
+
+    if ((url.pathname === "/vault" || url.pathname === "/vault/") && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": mimeTypes[".html"], "Cache-Control": "no-cache" });
+      createReadStream(vaultFile).pipe(res);
       return;
     }
 
