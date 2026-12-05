@@ -84,6 +84,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:12px 0}
 <header class="top">
   <button id="backBtn" aria-label="返回">‹</button>
   <h1 id="pageTitle">AI 知識庫</h1>
+  <button id="askBtn" aria-label="問 AI">🤖</button>
   <button id="searchBtn" aria-label="搜尋">🔍</button>
   <button id="menuBtn" aria-label="設定">⚙︎</button>
 </header>
@@ -462,6 +463,7 @@ function vHome() {
   const pinned = sortUpd(ns.filter(n => n.pinned));
   view.innerHTML = `
     <input type="search" id="homeQ" placeholder="🔍 搜尋全部筆記、#標籤…">
+    <a class="card" href="#/ask" style="display:block;text-decoration:none;color:inherit"><b>🤖 問 AI</b> <span class="muted">讓 AI 自動讀取相關筆記，回答、整理報告、估價表、待辦…</span></a>
     <div class="grid" style="margin-top:10px">
       <a class="stat work" href="#/area/工作"><b>${cnt("工作")}</b>工作</a>
       <a class="stat dao" href="#/area/道場"><b>${cnt("道場")}</b>道場</a>
@@ -514,6 +516,7 @@ function vNote(id) {
         <button class="btn sm" id="bMove">📂 分類</button>
         ${n.confirmed ? "" : `<button class="btn sm" id="bOk">✔ 分類正確</button>`}
         <button class="btn sm" id="bCopy">📋 複製</button>
+        <a class="btn sm" href="#/ask/${n.id}">🤖 問 AI</a>
       </div>
     </div>
     ${verCard(n)}
@@ -1235,6 +1238,161 @@ function renderPreview(opt) {
   };
 }
 
+/* =================== 問 AI（自動讀取相關筆記） =================== */
+const ASK_PRESETS = [
+  ["回答問題", ""],
+  ["整理成報告", "請根據相關筆記整理成一份結構清楚的報告（含摘要、重點、結論與建議）。"],
+  ["摘要重點", "請摘要相關筆記的重點，條列呈現。"],
+  ["比較差異", "請比較相關筆記之間的差異（含新舊版本），用表格呈現。"],
+  ["列出待辦", "請從相關筆記整理出所有待辦事項與負責項目，用 - [ ] 清單呈現。"],
+  ["規劃評估報告", "請依相關筆記撰寫專案規劃評估報告：專案概要、需求與產能(CT/UPH)、方案比較、機構與電控重點、風險評估、成本估算、時程、投資效益與結論建議。缺少的資料請列為「待確認」。"],
+  ["整理估價表", "請依相關筆記整理估價表（項次、品名、規格、數量、單價、小計），並分設計、標準品、非標加工、組立、測試小計；缺少的價格標示「待詢價」。"],
+  ["講稿／心得", "請依相關筆記撰寫一篇講稿或心得分享，口語、真誠、約 800 字，並附 3 個重點。"]
+];
+const ASK = { history: [], picked: new Map(), auto: true, preset: 0, busy: false, ctrl: null };
+const AI_CHAR_BUDGET = 150000;
+let aiStatus = null;
+async function getAiStatus() {
+  if (aiStatus) return aiStatus;
+  try { const r = await fetch("/api/ai/status", { credentials: "same-origin" }); aiStatus = r.ok ? await r.json() : { enabled: false }; }
+  catch { aiStatus = { enabled: false }; }
+  return aiStatus;
+}
+/** 依問題自動找出相關筆記：內容相似度＋標題／標籤命中＋連結延伸，只取最新版 */
+function retrieve(q, k = 8) {
+  const v = vecText(q); const terms = q.toLowerCase().split(/[\s,，、？?。!！]+/).filter(t => t.length >= 2);
+  const scored = allNotes().filter(n => !isOld(n)).map(n => {
+    let s = cosine(v, vecOf(n)); const t = n.title.toLowerCase();
+    for (const w of terms) { if (t.includes(w)) s += 0.35; if (n.tags.some(g => g.toLowerCase() === w.replace(/^#/, ""))) s += 0.25; }
+    return { n, s };
+  }).filter(x => x.s > 0.08).sort((a, b) => b.s - a.s).slice(0, k);
+  const ids = new Set(scored.map(x => x.n.id));
+  for (const x of scored.slice(0, 3)) for (const l of outLinks(x.n)) { const m = byTitle(l); if (m && !ids.has(m.id) && !isOld(m) && scored.length < k + 4) { ids.add(m.id); scored.push({ n: m, s: x.s * 0.5, via: x.n.title }); } }
+  return scored;
+}
+function contextNotes() {
+  const list = [...ASK.picked.values()].filter(p => p.on).sort((a, b) => b.s - a.s);
+  const out = [], skipped = []; let used = 0;
+  for (const p of list) { const len = p.n.content.length; if (used + len > AI_CHAR_BUDGET && out.length) { skipped.push(p.n.title); continue; } used += len; out.push(p.n); }
+  return { notes: out, skipped, chars: used };
+}
+const notePayload = n => ({ title: n.title, area: n.area, cat: n.cat, kind: kindOf(n), date: fmtDate(verTime(n)), content: n.content });
+function buildPrompt(q) { const p = ASK_PRESETS[ASK.preset][1]; return p ? `${p}\n\n${q || ""}`.trim() : q; }
+function vAsk(seedId) {
+  setTitle("問 AI"); navOn("");
+  if (seedId && S.notes.get(seedId) && !ASK.picked.has(seedId)) {
+    ASK.history = []; ASK.picked = new Map(); const n = S.notes.get(seedId);
+    ASK.picked.set(n.id, { n, s: 9, on: true, pin: true });
+    for (const r of related(n, 4)) if (!isOld(r.o)) ASK.picked.set(r.o.id, { n: r.o, s: r.s, on: true });
+  }
+  view.innerHTML = `
+    <div class="card"><h2>🤖 讓 AI 讀你的知識庫</h2>
+      <div class="muted">輸入問題，系統會自動找出相關筆記（只取最新版）交給 AI，回答會標註來源 [[筆記]]，可直接存成新筆記。</div>
+      <div class="chips" id="aPre" style="margin-top:8px">${ASK_PRESETS.map((p, i) => `<a class="chip${i === ASK.preset ? " on" : ""}" data-p="${i}">${p[0]}</a>`).join("")}</div>
+      <div id="aChat"></div>
+      <textarea id="aQ" style="min-height:90px" placeholder="例如：P2601 的估價總共多少？還有哪些待辦？&#10;例如：幫我整理今年法會的分工與注意事項"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" id="aGo">🤖 問 AI</button>
+        <button class="btn" id="aCopy">📋 複製給其他 AI</button>
+        ${ASK.history.length ? `<button class="btn sm" id="aNew" style="margin-left:auto">🆕 新對話</button>` : ""}
+      </div>
+      <div class="muted" id="aState" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h2>📚 AI 會讀取的筆記 <span class="muted" id="aCnt"></span></h2>
+      <label class="row muted"><input type="checkbox" id="aAuto"${ASK.auto ? " checked" : ""}> 依問題自動挑選相關筆記</label>
+      <div id="aList"></div>
+      <div class="row" style="margin-top:6px"><button class="btn sm" id="aAdd">＋ 手動加入筆記</button></div>
+    </div>`;
+  renderChat(); renderPicked();
+  getAiStatus().then(st => { $("#aState").innerHTML = st.enabled ? `已連線 AI（${esc(st.model)}）` : `⚠️ 伺服器尚未設定 AI 金鑰，或目前是離線開啟。可用「📋 複製給其他 AI」，貼到 ChatGPT／Claude App 使用。`; if (!st.enabled) $("#aGo").disabled = true; });
+  const refresh = () => {
+    if (!ASK.auto) return renderPicked();
+    const q = [$("#aQ").value, ...ASK.history.filter(m => m.role === "user").map(m => m.q || "")].join(" ").trim();
+    if (!q) return renderPicked();
+    for (const [id, p] of ASK.picked) if (!p.pin) ASK.picked.delete(id);
+    for (const r of retrieve(q)) if (!ASK.picked.has(r.n.id)) ASK.picked.set(r.n.id, { n: r.n, s: r.s, on: true, via: r.via });
+    renderPicked();
+  };
+  let t; $("#aQ").addEventListener("input", () => { clearTimeout(t); t = setTimeout(refresh, 350); });
+  $("#aAuto").onchange = e => { ASK.auto = e.target.checked; refresh(); };
+  $("#aPre").onclick = e => { const c = e.target.closest("[data-p]"); if (!c) return; ASK.preset = +c.dataset.p; $$("#aPre .chip").forEach(x => x.classList.toggle("on", x === c)); };
+  $("#aList").onchange = e => { const id = e.target.dataset.id; if (id) { const p = ASK.picked.get(id); p.on = e.target.checked; p.pin = true; renderPicked(); } };
+  $("#aAdd").onclick = () => {
+    sheet(`<h2 style="margin-top:0">加入筆記給 AI</h2><input type="search" id="plQ" placeholder="搜尋筆記標題"><div id="plL"></div>`, el => { const b = el.closest("[data-t]"); if (b) { const n = byTitle(b.dataset.t); ASK.picked.set(n.id, { n, s: 5, on: true, pin: true }); closeSheet(); renderPicked(); } });
+    const fill = () => { const q = $("#plQ").value.toLowerCase(); $("#plL").innerHTML = allNotes().filter(x => x.title.toLowerCase().includes(q)).slice(0, 40).map(x => `<div class="item" data-t="${esc(x.title)}">${esc(x.title)} <span class="muted">${esc(x.area)}${isOld(x) ? "・舊版" : ""}</span></div>`).join(""); };
+    $("#plQ").addEventListener("input", fill); fill();
+  };
+  $("#aNew") && ($("#aNew").onclick = () => { ASK.history = []; ASK.picked = new Map(); route(); });
+  $("#aCopy").onclick = async () => {
+    const q = $("#aQ").value.trim(); if (!q && !ASK.preset) return toast("請先輸入問題");
+    const { notes } = contextNotes();
+    const text = `請根據以下我的知識庫筆記回答，引用時標註筆記標題；筆記沒有的不要編造。\n\n${notes.map((n, i) => `【筆記 ${i + 1}】${n.title}（${n.area}/${n.cat}・${kindOf(n)}・${fmtDate(verTime(n))}）\n${n.content}`).join("\n\n")}\n\n【問題】\n${buildPrompt(q)}`;
+    try { await navigator.clipboard.writeText(text); toast(`已複製（含 ${notes.length} 則筆記），貼到 ChatGPT／Claude 即可`); }
+    catch { sheet(`<h2 style="margin-top:0">請長按全選複製</h2><textarea style="min-height:50vh">${esc(text)}</textarea>`); }
+  };
+  $("#aGo").onclick = () => askAI();
+  if (!ASK.picked.size) refresh();
+}
+function renderPicked() {
+  const el = $("#aList"); if (!el) return;
+  const list = [...ASK.picked.values()].sort((a, b) => b.s - a.s);
+  const { notes, skipped, chars } = contextNotes();
+  $("#aCnt").textContent = `（${notes.length} 則・約 ${Math.round(chars / 1000)}k 字）`;
+  el.innerHTML = list.map(p => `<label class="item" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-id="${p.n.id}"${p.on ? " checked" : ""} style="transform:scale(1.2);margin-top:5px">
+    <div style="flex:1;min-width:0"><div class="t">${esc(p.n.title)}</div><div class="muted">${KIND_ICON[kindOf(p.n)] || ""} ${esc(p.n.area)}${p.n.cat ? " / " + esc(p.n.cat) : ""}・${p.pin ? "手動" : p.via ? "由「" + esc(p.via) + "」連結" : "相關度 " + Math.min(99, Math.round(p.s * 100)) + "%"}</div></div></label>`).join("")
+    || `<div class="muted">輸入問題後會自動列出相關筆記</div>`;
+  if (skipped.length) el.insertAdjacentHTML("beforeend", `<div class="muted" style="color:var(--danger)">⚠️ 內容太多，以下未送出：${skipped.map(esc).join("、")}（可取消勾選其他筆記）</div>`);
+}
+function renderChat() {
+  const el = $("#aChat"); if (!el) return; mdDepth = 0;
+  el.innerHTML = ASK.history.map((m, i) => m.role === "user"
+    ? `<div class="callout" style="margin:10px 0"><div class="callout-title">🙋 ${esc(m.q || m.content)}</div></div>`
+    : `<div class="md" style="border-left:3px solid var(--accent);padding-left:10px;margin:8px 0">${md(m.content)}</div>
+       ${m.done ? `<div class="row" style="margin-bottom:10px"><button class="btn sm pri" data-save="${i}">💾 存成筆記</button><button class="btn sm" data-copy="${i}">📋 複製</button></div>` : ""}`).join("");
+  el.onclick = async e => {
+    const s = e.target.closest("[data-save]"), c = e.target.closest("[data-copy]");
+    if (c) { navigator.clipboard?.writeText(ASK.history[+c.dataset.copy].content).then(() => toast("已複製"), () => toast("無法複製")); }
+    if (s) {
+      const a = ASK.history[+s.dataset.save], q = ASK.history[+s.dataset.save - 1];
+      const refs = a.refs || [];
+      const content = `${a.content}\n\n---\n> [!question] 問題\n> ${(q.q || q.content).replace(/\n/g, "\n> ")}\n\n參考筆記：${refs.map(t => `[[${t}]]`).join("、") || "無"}`;
+      const title0 = "AI：" + autoTitle(q.q || q.content).slice(0, 28); let title = title0, j = 2; while (byTitle(title)) title = `${title0} (${j++})`;
+      const c2 = classify(title, content);
+      const n = { id: uid(), title, area: c2.area, cat: c2.cat, tags: [...new Set([...c2.tags, "AI問答"])], source: "Claude（知識庫問答）", kind: "AI 收集", srcTime: now(), content, created: now(), updated: now(), pinned: false, confirmed: false };
+      await saveNote(n); toast(`已存成筆記：${n.area}${n.cat ? " / " + n.cat : ""}`); location.hash = "#/note/" + n.id;
+    }
+  };
+}
+async function askAI() {
+  if (ASK.busy) { ASK.ctrl?.abort(); return; }
+  const q = $("#aQ").value.trim(); if (!q && !ASK.preset) return toast("請先輸入問題");
+  const { notes } = contextNotes();
+  const content = buildPrompt(q);
+  ASK.history.push({ role: "user", content, q: q || ASK_PRESETS[ASK.preset][0] });
+  const ans = { role: "assistant", content: "", refs: notes.map(n => n.title) }; ASK.history.push(ans);
+  $("#aQ").value = ""; ASK.busy = true; ASK.ctrl = new AbortController();
+  const btn = $("#aGo"); btn.textContent = "⏹ 停止"; $("#aState").textContent = `AI 正在閱讀 ${notes.length} 則筆記…`;
+  renderChat();
+  const live = $$("#aChat .md").pop();
+  try {
+    const r = await fetch("/api/ai", { method: "POST", credentials: "same-origin", signal: ASK.ctrl.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes: notes.map(notePayload), messages: ASK.history.filter(m => m.content || m.role === "user").filter(m => m !== ans).map(m => ({ role: m.role, content: m.content })) }) });
+    if (!r.ok) { let msg = `錯誤 ${r.status}`; try { msg = (await r.json()).error || msg; } catch { } throw new Error(msg); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let last = 0;
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      ans.content += dec.decode(value, { stream: true });
+      if (Date.now() - last > 120) { last = Date.now(); mdDepth = 0; live.innerHTML = md(ans.content); }
+    }
+    $("#aState").textContent = "完成";
+  } catch (e) {
+    if (e.name === "AbortError") { ans.content += "\n\n（已停止）"; $("#aState").textContent = "已停止"; }
+    else { ans.content += (ans.content ? "\n\n" : "") + "⚠️ " + e.message; $("#aState").textContent = "發生錯誤"; }
+  }
+  ans.done = true; ASK.busy = false; btn.textContent = "🤖 繼續追問"; renderChat();
+  if (!$("#aNew")) btn.insertAdjacentHTML("afterend", `<button class="btn sm" id="aNew" style="margin-left:auto">🆕 新對話</button>`), ($("#aNew").onclick = () => { ASK.history = []; ASK.picked = new Map(); route(); });
+}
+
 /* =================== 路由 =================== */
 function route() {
   if (graphStop) { graphStop(); graphStop = null; }
@@ -1254,6 +1412,7 @@ function route() {
     case "graph": vGraph(); break;
     case "settings": vSettings(); break;
     case "import": vImport(); break;
+    case "ask": vAsk(a); break;
     default: vHome();
   }
   window.scrollTo(0, 0);
@@ -1270,6 +1429,7 @@ document.addEventListener("click", async e => {
 });
 $("#backBtn").onclick = () => history.length > 1 ? history.back() : (location.hash = "#/home");
 $("#searchBtn").onclick = () => location.hash = "#/search/";
+$("#askBtn").onclick = () => location.hash = "#/ask";
 $("#menuBtn").onclick = () => location.hash = "#/settings";
 window.addEventListener("hashchange", route);
 

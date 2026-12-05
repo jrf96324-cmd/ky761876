@@ -40,6 +40,11 @@ https://你的服務名稱.onrender.com
 
 Node.js 網頁版車輛安排系統，支援密碼登入、活動日期分組、車輛/趟次管理、LINE 公布文字複製、CSV 匯出。
 
+## AI 知識庫（/vault）
+
+同一個網站另有手機版 AI 知識庫：`https://你的網址.onrender.com/vault`。說明見 `knowledge-vault/README.md`。
+若要啟用「🤖 問 AI」，在 Render 的 Environment 加入 `ANTHROPIC_API_KEY`。
+
 ## 本機啟動
 
 ```bash
@@ -53,6 +58,7 @@ npm start
 - `PORT`: 服務連接埠，預設 `3000`
 - `DATA_DIR`: 資料儲存目錄，預設 `./data`
 - `DAO_CAR_PASSWORD`: 可選；若不設定，第一次開啟網站時建立密碼
+- `ANTHROPIC_API_KEY`: 可選；設定後知識庫可使用「🤖 問 AI」
 
 ## 雲端部署
 
