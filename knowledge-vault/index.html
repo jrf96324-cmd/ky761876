@@ -156,16 +156,16 @@ const DB = {
   setMeta(k, v) { if (this.mem) { this.memMeta.set(k, v); return Promise.resolve(); } return this.req("meta", "readwrite", s => s.put(v, k)); }
 };
 
-const S = { notes: new Map(), rules: {}, rulesText: DEFAULT_RULES, vec: new Map(), dismissed: new Set() };
+const S = { ver: 0, notes: new Map(), rules: {}, rulesText: DEFAULT_RULES, vec: new Map(), dismissed: new Set() };
 
 async function saveNote(n, { touch = true } = {}) {
   if (touch) n.updated = now();
   n.summary = makeSummary(n.content);
-  S.notes.set(n.id, n); S.vec.delete(n.id);
+  S.notes.set(n.id, n); S.vec.delete(n.id); S.ver++;
   await DB.put(n);
   updateBadge();
 }
-async function deleteNote(id) { S.notes.delete(id); S.vec.delete(id); await DB.del(id); updateBadge(); }
+async function deleteNote(id) { S.ver++; S.notes.delete(id); S.vec.delete(id); await DB.del(id); updateBadge(); }
 const allNotes = () => [...S.notes.values()];
 const byTitle = t => { const k = String(t).trim().toLowerCase(); return allNotes().find(n => n.title.trim().toLowerCase() === k); };
 
@@ -230,7 +230,7 @@ function classify(title, text, excludeId) {
   }
   // 從你確認過的筆記學習
   const v = vecText(title + " " + title + " " + text);
-  const sims = allNotes().filter(n => n.confirmed && n.id !== excludeId && n.area !== INBOX)
+  const sims = allNotes().filter(n => n.confirmed && n.id !== excludeId && n.area !== INBOX).sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 400)
     .map(n => ({ n, s: cosine(v, vecOf(n)) })).filter(x => x.s > 0.12).sort((a, b) => b.s - a.s).slice(0, 7);
   for (const { n, s } of sims) { const c = cls.find(c => c.area === n.area && c.cat === n.cat); if (c) c.learn += s * 8; }
   cls.forEach(c => c.score = c.rule + c.learn);
@@ -265,12 +265,15 @@ const backLinks = n => { const k = n.title.toLowerCase(); return allNotes().filt
 function related(n, k = 5) { const v = vecOf(n); return allNotes().filter(o => o.id !== n.id).map(o => ({ o, s: cosine(v, vecOf(o)) })).filter(x => x.s > 0.15).sort((a, b) => b.s - a.s).slice(0, k); }
 
 /* =================== 整理建議（自動管理） =================== */
+let anCache = null;
 function analyze() {
+  if (anCache && anCache.ver === S.ver) return anCache.r;
   const notes = allNotes();
   const inbox = notes.filter(n => n.area === INBOX);
   const unconfirmed = notes.filter(n => n.area !== INBOX && !n.confirmed);
   const dups = [];
   for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
+    if (notes[i].area !== notes[j].area) continue;
     const key = notes[i].id + "|" + notes[j].id; if (S.dismissed.has(key)) continue;
     const s = cosine(vecOf(notes[i]), vecOf(notes[j])); if (s > 0.8) dups.push({ a: notes[i], b: notes[j], s, key });
   }
@@ -279,9 +282,10 @@ function analyze() {
   const orphans = notes.filter(n => !outLinks(n).length && !linkedTitles.has(n.title.toLowerCase()) && n.area !== INBOX);
   const untagged = notes.filter(n => !n.tags.length);
   const stale = notes.filter(n => (Date.now() - new Date(n.updated)) > 180 * 864e5 && !n.pinned);
-  return { inbox, unconfirmed, dups, links, orphans, untagged, stale, todo: inbox.length + dups.length + links.length + untagged.length };
+  const r = { inbox, unconfirmed, dups, links, orphans, untagged, stale, todo: inbox.length + dups.length + links.length + untagged.length };
+  anCache = { ver: S.ver, r }; return r;
 }
-function updateBadge() { const b = $("#manageBadge"); const n = analyze().todo; b.hidden = !n; b.textContent = n > 99 ? "99+" : n; }
+function updateBadge() { clearTimeout(updateBadge.t); updateBadge.t = setTimeout(() => { const b = $("#manageBadge"); const n = analyze().todo; b.hidden = !n; b.textContent = n > 99 ? "99+" : n; }, 400); }
 
 async function autoOrganizeAll() {
   let moved = 0, linked = 0, tagged = 0;
@@ -404,8 +408,8 @@ function vHome() {
     </div>
     ${an.todo ? `<div class="card"><h2>🧹 有 ${an.todo} 項待整理</h2><div class="muted">收件匣 ${an.inbox.length}・可能重複 ${an.dups.length}・可加連結 ${an.links.length}・無標籤 ${an.untagged.length}</div><div class="row" style="margin-top:8px"><button class="btn pri sm" id="autoAll">一鍵自動整理</button><a class="btn sm" href="#/manage">查看細項</a></div></div>` : ""}
     ${pinned.length ? `<div class="card"><h2>📌 置頂</h2>${pinned.map(noteItem).join("")}</div>` : ""}
-    <div class="card"><h2>🕘 最近更新</h2>${sortUpd(ns.filter(n => !n.pinned)).slice(0, 12).map(noteItem).join("") || `<div class="empty">還沒有筆記，按下方「＋收集」貼上 AI 內容開始</div>`}</div>
-    <div class="row"><a class="btn sm" href="#/tags">🏷️ 全部標籤</a><a class="btn sm" href="#/graph">🕸️ 關聯圖</a><a class="btn sm" href="#/settings">⚙︎ 備份與分類規則</a></div>`;
+    <div class="card"><h2>🕘 最近更新</h2>${sortUpd(ns.filter(n => !n.pinned)).slice(0, 12).map(noteItem).join("") || `<div class="empty">還沒有筆記，按下方「＋收集」貼上 AI 內容，或 <a href="#/import">匯入舊資料</a></div>`}</div>
+    <div class="row"><a class="btn sm" href="#/import">📦 匯入舊資料</a><a class="btn sm" href="#/tags">🏷️ 全部標籤</a><a class="btn sm" href="#/graph">🕸️ 關聯圖</a><a class="btn sm" href="#/settings">⚙︎ 備份與分類規則</a></div>`;
   $("#homeQ").addEventListener("keydown", e => { if (e.key === "Enter") location.hash = "#/search/" + encodeURIComponent(e.target.value); });
   $("#autoAll")?.addEventListener("click", async () => { await autoOrganizeAll(); route(); });
 }
@@ -547,7 +551,8 @@ function vCapture() {
       <label class="row muted"><input type="checkbox" id="cMulti"> 一次貼多則（用單獨一行 <code>===</code> 分隔）</label>
       <div class="row" style="margin-top:8px"><button class="btn pri" id="cQuick">⚡ 自動分類並儲存</button><button class="btn" id="cAnalyze">🔎 先分析再確認</button></div>
     </div>
-    <div id="cResult"></div>`;
+    <div id="cResult"></div>
+    <a class="btn" href="#/import">📦 有舊檔案或舊 AI 對話？批次匯入</a>`;
   const prep = () => { const raw = $("#cText").value; const parts = $("#cMulti").checked ? raw.split(/^\s*===+\s*$/m) : [raw]; return parts.map(p => $("#cClean").checked ? cleanAI(p) : p.trim()).filter(Boolean); };
   $("#cSrc").onchange = e => localStorage.setItem("vault:src", e.target.value);
   $("#cPaste").onclick = async () => { try { $("#cText").value = await navigator.clipboard.readText(); } catch { toast("手機不允許讀剪貼簿，請長按輸入框貼上"); } };
@@ -601,7 +606,7 @@ function vManage() {
     else if (act === "move") return movePicker(S.notes.get(b.dataset.id));
     else if (act === "ok") { const n = S.notes.get(b.dataset.id); n.confirmed = true; await saveNote(n, { touch: false }); }
     else if (act === "okall") { for (const n of analyze().unconfirmed) { n.confirmed = true; await saveNote(n, { touch: false }); } toast("已全部確認"); }
-    else if (act === "notdup") { S.dismissed.add(b.dataset.k); await DB.setMeta("dismissed", [...S.dismissed]); }
+    else if (act === "notdup") { S.dismissed.add(b.dataset.k); S.ver++; await DB.setMeta("dismissed", [...S.dismissed]); }
     else if (act === "merge") {
       const a = S.notes.get(b.dataset.a), c = S.notes.get(b.dataset.b); if (!confirm(`把「${c.title}」併入「${a.title}」並刪除前者？`)) return;
       a.content += `\n\n---\n## 合併自：${c.title}\n\n${c.content}`; a.tags = [...new Set([...a.tags, ...c.tags])];
@@ -713,7 +718,7 @@ function vSettings() {
     <div class="card"><h2>💾 備份（重要）</h2>
       <div class="muted">資料存在這支手機的瀏覽器裡。換手機、清除瀏覽器資料前，請先匯出備份。建議每週備份一次。</div>
       <div class="row" style="margin-top:8px"><button class="btn pri sm" id="xJson">匯出備份檔（.json）</button><button class="btn sm" id="xZip">匯出 Markdown（.zip，可放進 Obsidian）</button></div>
-      <div class="row" style="margin-top:8px"><label class="btn sm">匯入備份 / .md 檔<input type="file" id="xImp" accept=".json,.md,.txt,text/markdown,application/json" multiple hidden></label></div>
+      <div class="row" style="margin-top:8px"><a class="btn sm" href="#/import">📦 匯入舊資料／還原備份</a></div>
       <div class="muted" id="stInfo" style="margin-top:6px"></div>
     </div>
     <div class="card"><h2>🗂️ 分類規則（可自行增修）</h2>
@@ -734,21 +739,6 @@ function vSettings() {
       return { name: p, data: enc.encode(fm + n.content) };
     });
     download(`知識庫-${today()}.zip`, makeZip(files));
-  };
-  $("#xImp").onchange = async e => {
-    let k = 0;
-    for (const f of e.target.files) {
-      const text = await f.text();
-      if (/\.json$/i.test(f.name)) {
-        try { const d = JSON.parse(text); for (const n of d.notes || []) { if (!n.id || !n.title) continue; n.tags ||= []; S.notes.set(n.id, n); await DB.put(n); k++; } if (d.rules && confirm("備份含分類規則，要一併套用嗎？")) { S.rulesText = d.rules; S.rules = parseRules(d.rules); await DB.setMeta("rules", d.rules); } }
-        catch { toast("無法讀取 " + f.name); }
-      } else {
-        const { data, body } = parseFM(text); const title = f.name.replace(/\.(md|txt)$/i, ""); const c = classify(title, body);
-        const n = { id: uid(), title: byTitle(title) ? title + " " + today() : title, area: data["區域"] || c.area, cat: data["分類"] || c.cat, tags: (data.tags || "").replace(/[\[\]]/g, "").split(",").map(s => s.trim()).filter(Boolean), source: data["來源"] || "匯入", content: body, created: now(), updated: now(), pinned: false, confirmed: !!data["區域"] };
-        if (!n.tags.length) n.tags = c.tags; await saveNote(n); k++;
-      }
-    }
-    S.vec.clear(); updateBadge(); toast(`已匯入 ${k} 則`); route();
   };
   $("#rSave").onclick = async () => { S.rulesText = $("#rules").value; S.rules = parseRules(S.rulesText); await DB.setMeta("rules", S.rulesText); toast(`已儲存：${areaList().map(a => a + " " + catsOf(a).length + " 類").join("、")}`); };
   $("#rReset").onclick = () => { $("#rules").value = DEFAULT_RULES; };
@@ -849,6 +839,313 @@ async function loadSamples() {
   for (const n of list) if (!byTitle(n.title)) await saveNote(n);
 }
 
+/* =================== 舊資料匯入 =================== */
+const SUPPORTED = new Set(["md", "markdown", "txt", "docx", "xlsx", "pptx", "html", "htm", "csv", "tsv", "json", "zip", "pdf"]);
+function decodeText(buf) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^﻿/, ""); }
+  catch { try { return new TextDecoder("big5").decode(buf); } catch { return new TextDecoder().decode(buf); } }
+}
+async function unzip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("不是有效的 zip / Office 檔");
+  const cnt = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ents = [];
+  for (let i = 0; i < cnt; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const nb = u8.subarray(p + 46, p + 46 + nlen); const name = (flags & 0x800) ? new TextDecoder().decode(nb) : decodeText(nb);
+    p += 46 + nlen + xlen + clen; if (name.endsWith("/")) continue;
+    const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+    ents.push({ name, method, data: u8.subarray(ds, ds + csize) });
+  }
+  return {
+    names: ents.map(x => x.name),
+    async read(name) {
+      const en = ents.find(x => x.name === name); if (!en) return null;
+      if (en.method === 0) return en.data;
+      if (en.method !== 8) throw new Error("不支援的壓縮方式");
+      if (typeof DecompressionStream === "undefined") throw new Error("此瀏覽器太舊，無法解壓縮，請更新");
+      return new Uint8Array(await new Response(new Blob([en.data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    },
+    async text(name) { const d = await this.read(name); return d ? decodeText(d) : null; },
+    async buf(name) { const d = await this.read(name); return d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength); }
+  };
+}
+const xmlDoc = s => new DOMParser().parseFromString(s || "<x/>", "application/xml");
+const tagsOf = (el, name) => [...el.getElementsByTagName(name)];
+function mdTable(rows) {
+  rows = rows.map(r => r.map(c => String(c ?? "").replace(/\s*\n\s*/g, " ").replace(/\|/g, "/").trim())).filter(r => r.some(Boolean));
+  if (!rows.length) return "";
+  const w = Math.max(...rows.map(r => r.length)); const fix = r => "| " + Array.from({ length: w }, (_, i) => r[i] || "").join(" | ") + " |";
+  return [fix(rows[0]), "|" + " --- |".repeat(w), ...rows.slice(1).map(fix)].join("\n");
+}
+async function docxToMd(z) {
+  const doc = xmlDoc(await z.text("word/document.xml")); const body = doc.getElementsByTagName("w:body")[0]; if (!body) return "";
+  const pText = p => tagsOf(p, "w:t").map(t => t.textContent).join("");
+  const out = [];
+  for (const el of body.children) {
+    if (el.tagName === "w:p") {
+      const t = pText(el).trim(); if (!t) continue;
+      const st = el.getElementsByTagName("w:pStyle")[0]?.getAttribute("w:val") || "";
+      const hm = st.match(/(?:heading|標題)\s*([1-6])/i) || st.match(/^([1-6])$/);
+      if (/^title$/i.test(st)) out.push("# " + t);
+      else if (hm) out.push("#".repeat(+hm[1]) + " " + t);
+      else if (el.getElementsByTagName("w:numPr").length || /list|清單|項目符號/i.test(st)) { out.push("- " + t); continue; }
+      else out.push(t);
+      out.push("");
+    } else if (el.tagName === "w:tbl") {
+      out.push("", mdTable(tagsOf(el, "w:tr").map(tr => tagsOf(tr, "w:tc").map(tc => tagsOf(tc, "w:p").map(pText).join(" ")))), "");
+    }
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+const colIdx = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return Math.max(0, n - 1); };
+async function xlsxToMd(z) {
+  const ss = tagsOf(xmlDoc(await z.text("xl/sharedStrings.xml")), "si").map(si => tagsOf(si, "t").map(t => t.textContent).join(""));
+  const rel = {}; tagsOf(xmlDoc(await z.text("xl/_rels/workbook.xml.rels")), "Relationship").forEach(r => rel[r.getAttribute("Id")] = r.getAttribute("Target"));
+  const out = [];
+  for (const sh of tagsOf(xmlDoc(await z.text("xl/workbook.xml")), "sheet")) {
+    const tgt = (rel[sh.getAttribute("r:id")] || "").replace(/^\/?xl\//, ""); const sx = tgt && await z.text("xl/" + tgt); if (!sx) continue;
+    const rows = tagsOf(xmlDoc(sx), "row").slice(0, 500).map(r => {
+      const row = [];
+      for (const c of tagsOf(r, "c")) {
+        const t = c.getAttribute("t"); let v = c.getElementsByTagName("v")[0]?.textContent ?? "";
+        if (t === "s") v = ss[+v] ?? ""; else if (t === "inlineStr") v = tagsOf(c, "t").map(x => x.textContent).join("");
+        row[colIdx((c.getAttribute("r") || "A").replace(/\d+/g, ""))] = v;
+      }
+      return Array.from(row, x => x ?? "");
+    });
+    const tb = mdTable(rows); if (tb) out.push(`## ${sh.getAttribute("name")}\n\n${tb}`);
+  }
+  return out.join("\n\n");
+}
+async function pptxToMd(z) {
+  const sl = z.names.filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => +a.match(/(\d+)\.xml/)[1] - +b.match(/(\d+)\.xml/)[1]);
+  const out = [];
+  for (const [i, n] of sl.entries()) {
+    const lines = tagsOf(xmlDoc(await z.text(n)), "a:p").map(p => tagsOf(p, "a:t").map(t => t.textContent).join("").trim()).filter(Boolean);
+    out.push(`## 第 ${i + 1} 頁${lines[0] ? "：" + lines[0] : ""}\n\n` + lines.slice(1).map(l => "- " + l).join("\n"));
+  }
+  return out.join("\n\n");
+}
+function htmlToMd(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,noscript,head,svg").forEach(e => e.remove());
+  const walk = n => {
+    if (n.nodeType === 3) return n.textContent.replace(/\s+/g, " "); if (n.nodeType !== 1) return "";
+    const tag = n.tagName.toLowerCase(); const inner = () => [...n.childNodes].map(walk).join("");
+    if (/^h[1-6]$/.test(tag)) return `\n\n${"#".repeat(+tag[1])} ${inner().trim()}\n\n`;
+    switch (tag) {
+      case "p": case "div": case "section": case "article": case "blockquote": return `\n\n${inner().trim()}\n\n`;
+      case "br": return "\n"; case "strong": case "b": { const t = inner().trim(); return t ? `**${t}**` : ""; }
+      case "a": { const h = n.getAttribute("href") || ""; const t = inner().trim(); return /^https?:/.test(h) && t ? `[${t}](${h})` : t; }
+      case "li": return `\n- ${inner().trim()}`; case "ul": case "ol": return `\n${inner()}\n`;
+      case "pre": return "\n\n```\n" + n.textContent.trim() + "\n```\n\n"; case "code": return "`" + n.textContent + "`";
+      case "table": return "\n\n" + mdTable([...n.querySelectorAll("tr")].map(tr => [...tr.children].map(td => td.textContent))) + "\n\n";
+      case "img": return ""; default: return inner();
+    }
+  };
+  return walk(doc.body || doc.documentElement).replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function parseCSV(t) {
+  const sep = (t.split("\n")[0].match(/\t/g) || []).length > (t.split("\n")[0].match(/,/g) || []).length ? "\t" : ",";
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(f); f = ""; } else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; } else if (c !== "\r") f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.slice(0, 1000);
+}
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
+async function pdfToMd(buf) {
+  let lib; try { lib = await import(PDFJS + "build/pdf.min.mjs"); } catch { throw new Error("讀 PDF 需要網路（載入 PDF 解析元件失敗）"); }
+  lib.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.mjs";
+  const pdf = await lib.getDocument({ data: buf, cMapUrl: PDFJS + "cmaps/", cMapPacked: true }).promise; const out = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent(); const lines = []; let line = "", lastY = null;
+    for (const it of tc.items) { const y = it.transform?.[5]; if (lastY !== null && Math.abs(y - lastY) > 2) { lines.push(line); line = ""; } line += it.str; lastY = y; if (it.hasEOL) { lines.push(line); line = ""; lastY = null; } }
+    if (line) lines.push(line);
+    const txt = lines.map(s => s.trim()).filter(Boolean).join("\n"); if (txt) out.push((pdf.numPages > 1 ? `## 第 ${i} 頁\n\n` : "") + txt);
+  }
+  const all = out.join("\n\n"); if (all.replace(/## 第 \d+ 頁/g, "").trim().length < 20) throw new Error("PDF 沒有文字（可能是掃描圖檔），請先 OCR 轉文字");
+  return all;
+}
+function fmtChat(msgs, onlyAI) {
+  return msgs.filter(m => !onlyAI || m.role === "assistant").map(m => m.role === "user" ? `> [!question] 我的提問\n${m.text.split("\n").map(l => "> " + l).join("\n")}` : m.text).join("\n\n");
+}
+function chatgptConvs(arr, o) {
+  return arr.map(c => {
+    const m = c.mapping || {}, msgs = []; let id = c.current_node;
+    while (id && m[id]) {
+      const msg = m[id].message, role = msg?.author?.role;
+      if (msg?.content && (role === "user" || role === "assistant")) { const t = (msg.content.parts || []).filter(p => typeof p === "string").join("\n").trim() || (msg.content.text || "").trim(); if (t) msgs.push({ role, text: t }); }
+      id = m[id].parent;
+    }
+    msgs.reverse();
+    const ts = x => x ? new Date(x * 1000).toISOString() : null;
+    return { title: c.title || "ChatGPT 對話", created: ts(c.create_time), updated: ts(c.update_time), source: "ChatGPT（舊對話）", content: fmtChat(msgs, o.onlyAI) };
+  });
+}
+function claudeConvs(arr, o) {
+  return arr.map(c => {
+    const msgs = (c.chat_messages || []).map(m => ({ role: m.sender === "human" ? "user" : "assistant", text: (m.text || (m.content || []).filter(x => x.type === "text").map(x => x.text).join("\n") || "").trim() })).filter(m => m.text);
+    return { title: c.name || "Claude 對話", created: c.created_at, updated: c.updated_at, source: "Claude（舊對話）", content: fmtChat(msgs, o.onlyAI) };
+  });
+}
+async function extractFile(name, getBuf, lastMod, o) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  const title = name.split("/").pop().replace(/\.[^.]+$/, "");
+  const date = lastMod ? new Date(lastMod).toISOString() : null;
+  const one = content => [{ title, content, source: "舊資料", created: date, updated: date, path: name, file: name.split("/").pop() }];
+  switch (ext) {
+    case "md": case "markdown": case "txt": return one(decodeText(await getBuf()));
+    case "html": case "htm": return one(htmlToMd(decodeText(await getBuf())));
+    case "csv": case "tsv": return one(mdTable(parseCSV(decodeText(await getBuf()))));
+    case "docx": return one(await docxToMd(await unzip(await getBuf())));
+    case "xlsx": return one(await xlsxToMd(await unzip(await getBuf())));
+    case "pptx": return one(await pptxToMd(await unzip(await getBuf())));
+    case "pdf": return one(await pdfToMd(await getBuf()));
+    case "json": {
+      const t = decodeText(await getBuf()); let d; try { d = JSON.parse(t); } catch { return one("```\n" + t.slice(0, 30000) + "\n```"); }
+      if (d?.app === "ai-knowledge-vault") return (d.notes || []).map(n => ({ ...n, backup: true }));
+      if (Array.isArray(d) && d.some(x => x?.mapping)) return chatgptConvs(d, o).map(x => ({ ...x, file: name.split("/").pop() }));
+      if (Array.isArray(d) && d.some(x => x?.chat_messages)) return claudeConvs(d, o).map(x => ({ ...x, file: name.split("/").pop() }));
+      return one("```json\n" + JSON.stringify(d, null, 2).slice(0, 30000) + "\n```");
+    }
+    case "zip": {
+      const z = await unzip(await getBuf()); const out = [];
+      const hasConv = z.names.some(n => /(^|\/)conversations\.json$/.test(n));
+      for (const n of z.names) {
+        const e = n.split(".").pop().toLowerCase();
+        if (/(^|\/)(\.|__MACOSX)/.test(n) || !SUPPORTED.has(e) || e === "zip" || (hasConv && /\.(html?|json)$/.test(n) && !/conversations\.json$/.test(n))) continue;
+        try { out.push(...await extractFile(n, () => z.buf(n), null, o)); } catch (err) { out.push({ error: `${n}：${err.message}` }); }
+      }
+      return out;
+    }
+    default: throw new Error("不支援此格式");
+  }
+}
+function splitByHeadings(title, text) {
+  const n1 = (text.match(/^# /gm) || []).length, n2 = (text.match(/^## /gm) || []).length;
+  const lv = n1 >= 2 ? 1 : n2 >= 2 ? 2 : 0; if (!lv) return null;
+  const re = new RegExp(`^${"#".repeat(lv)} (.+)$`, "gm"); const idx = []; let m;
+  while ((m = re.exec(text))) idx.push({ i: m.index, t: m[1].trim() });
+  const parts = idx.map((x, k) => ({ title: `${title}｜${x.t}`.slice(0, 60), text: text.slice(x.i, k + 1 < idx.length ? idx[k + 1].i : text.length).trim() }));
+  const intro = text.slice(0, idx[0].i).trim(); if (intro.length > 20) parts.unshift({ title: `${title}｜前言`, text: intro });
+  return parts;
+}
+const hashText = s => { s = s.replace(/\s+/g, ""); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length; };
+function makeCandidate(title, text, r, fm, o) {
+  const dirs = (r.path || "").split("/").slice(0, -1);
+  let area = fm["區域"] && (S.rules[fm["區域"]] || fm["區域"] === INBOX) ? fm["區域"] : null, cat = fm["分類"] || "";
+  if (!area) for (const d of dirs) if (S.rules[d]) area = d;
+  if (area && area !== INBOX && !cat) for (const d of dirs) if (S.rules[area][d]) cat = d;
+  const c = classify(title + " " + dirs.join(" "), text);
+  if (area && area !== INBOX && !cat) cat = c.area === area ? c.cat : (catsOf(area)[0] || "");
+  const fmTags = (fm.tags || "").replace(/[\[\]]/g, "").split(/[,，]/).map(s => s.trim().replace(/^#/, "")).filter(Boolean);
+  return {
+    id: uid(), title: title.trim().slice(0, 60) || "未命名", area: area || c.area, cat: area ? (area === INBOX ? "" : cat) : c.cat, conf: area ? 1 : c.conf,
+    tags: [...new Set([...fmTags, ...c.tags, ...(o.tagOld ? ["舊資料"] : [])])], source: fm["來源"] || r.source || "舊資料",
+    content: text, created: r.created || now(), updated: r.updated || r.created || now(), pinned: false, confirmed: !!area, file: r.file || "", include: true
+  };
+}
+function buildCandidates(raw, o) {
+  const out = [], seen = new Set(allNotes().map(n => hashText(n.content)));
+  for (const r of raw) {
+    if (r.error) continue;
+    if (r.backup) { if (!r.id || !r.title) continue; out.push({ ...r, tags: r.tags || [], include: true, restore: true, conf: 1, file: "備份檔" }); continue; }
+    const { data, body } = parseFM(String(r.content || "").replace(/\r/g, "")); const text = body.trim(); if (!text) continue;
+    const parts = o.split ? splitByHeadings(r.title, text) : null;
+    const list = parts ? parts.map(p => makeCandidate(p.title, p.text, r, data, o)) : [makeCandidate(r.title, text, r, data, o)];
+    if (parts) { const hub = makeCandidate(r.title, `# ${r.title}\n\n由舊文件「${r.file || r.title}」拆分：\n\n` + list.map(x => `- [[${x.title}]]`).join("\n"), r, data, o); hub.area = list[0].area; hub.cat = list[0].cat; list.unshift(hub); }
+    for (const c of list) { const h = hashText(c.content); if (seen.has(h)) { c.dup = true; c.include = !o.skipDup; } seen.add(h); out.push(c); }
+  }
+  return out;
+}
+let IMP = { cands: [], errors: [] };
+function vImport() {
+  setTitle("匯入舊資料"); navOn("");
+  const opt = JSON.parse(localStorage.getItem("vault:impOpt") || '{"split":false,"tagOld":true,"skipDup":true,"onlyAI":false,"autoLink":true}');
+  const cb = (k, label) => `<label class="row muted" style="flex-wrap:nowrap"><input type="checkbox" data-o="${k}"${opt[k] ? " checked" : ""}> ${label}</label>`;
+  view.innerHTML = `
+    <div class="card"><h2>📦 把舊資料納入知識庫</h2>
+      <div class="muted">支援：Word(.docx)、Excel(.xlsx)、PowerPoint(.pptx)、PDF、網頁(.html)、文字(.txt/.md)、CSV、壓縮檔(.zip)、本系統備份(.json)、<b>ChatGPT / Claude 匯出的對話紀錄</b>（conversations.json 或整個 zip）。舊電腦的 Big5 編碼文字檔也可以。</div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn pri">📄 選擇檔案<input type="file" id="iFiles" multiple hidden></label>
+        <label class="btn">📁 選擇整個資料夾<input type="file" id="iDir" webkitdirectory multiple hidden></label>
+      </div>
+      <div class="muted" style="margin-top:4px">手機可從「檔案」App、Google 雲端硬碟、LINE 下載的檔案中選取；資料夾匯入建議用電腦（例如整個 Obsidian 資料夾）。</div>
+      <hr class="sep">
+      ${cb("split", "長文件依「標題」拆成多則筆記（另建一則目錄筆記）")}
+      ${cb("tagOld", "加上 #舊資料 標籤")}
+      ${cb("skipDup", "跳過內容重複的資料")}
+      ${cb("onlyAI", "AI 對話只保留 AI 的回答（不含我的提問）")}
+      ${cb("autoLink", "匯入後自動加上 [[連結]]")}
+    </div>
+    <div id="iProg"></div><div id="iPrev"></div>
+    <div class="card"><h2>💡 如何取得舊 AI 對話</h2><div class="muted">
+      ChatGPT：設定 → 資料控制 → 匯出資料，Email 收到 zip 後直接選它。<br>
+      Claude：Settings → Privacy → Export data，下載 zip 後直接選它。<br>
+      其他 AI 或 LINE 對話：可複製文字，到「＋收集」貼上（多則用 === 分隔）。</div></div>`;
+  $$("[data-o]").forEach(x => x.onchange = () => { opt[x.dataset.o] = x.checked; localStorage.setItem("vault:impOpt", JSON.stringify(opt)); });
+  const run = async files => {
+    files = [...files]; if (!files.length) return;
+    const prog = $("#iProg"); const raw = []; IMP.errors = [];
+    for (const [k, f] of files.entries()) {
+      const path = f.webkitRelativePath || f.name; const ext = path.split(".").pop().toLowerCase();
+      if (/(^|\/)\./.test(path) || !SUPPORTED.has(ext)) { if (!/(^|\/)\./.test(path)) IMP.errors.push(`${path}：不支援此格式`); continue; }
+      prog.innerHTML = `<div class="card">⏳ 讀取中 ${k + 1} / ${files.length}：${esc(path)}<div class="conf"><i style="width:${Math.round((k + 1) / files.length * 100)}%"></i></div></div>`;
+      try { const items = await extractFile(path, () => f.arrayBuffer(), f.lastModified, opt); items.forEach(it => it.error ? IMP.errors.push(it.error) : raw.push(it)); }
+      catch (err) { IMP.errors.push(`${path}：${err.message}`); }
+      await new Promise(r => setTimeout(r));
+    }
+    prog.innerHTML = `<div class="card">⏳ 自動分類中…</div>`; await new Promise(r => setTimeout(r, 30));
+    IMP.cands = buildCandidates(raw, opt); prog.innerHTML = ""; renderPreview(opt);
+  };
+  $("#iFiles").onchange = e => run(e.target.files);
+  $("#iDir").onchange = e => run(e.target.files);
+}
+function renderPreview(opt) {
+  const cs = IMP.cands, el = $("#iPrev");
+  const clsOpts = [...areaList().flatMap(a => catsOf(a).map(c => [a, c])), [INBOX, ""]];
+  const cnt = a => cs.filter(c => c.include && c.area === a).length;
+  el.innerHTML = `<div class="card"><h2>🔎 預覽：共 ${cs.length} 則</h2>
+    <div class="muted">勾選 ${cs.filter(c => c.include).length} 則・工作 ${cnt("工作")}・道場 ${cnt("道場")}・收件匣 ${cnt(INBOX)}・重複 ${cs.filter(c => c.dup).length}${cs.some(c => c.restore) ? "・備份還原 " + cs.filter(c => c.restore).length : ""}</div>
+    ${IMP.errors.length ? `<details style="margin-top:6px"><summary class="muted" style="color:var(--danger)">⚠️ ${IMP.errors.length} 個檔案無法讀取</summary><div class="muted">${IMP.errors.map(esc).join("<br>")}</div></details>` : ""}
+    <div class="row" style="margin:8px 0"><button class="btn sm" data-x="all">全選</button><button class="btn sm" data-x="none">全不選</button><button class="btn pri" data-x="go">✅ 匯入勾選的 ${cs.filter(c => c.include).length} 則</button></div>
+    ${cs.slice(0, 500).map((c, i) => `<div class="item" style="display:flex;gap:8px;align-items:flex-start">
+      <input type="checkbox" data-i="${i}" ${c.include ? "checked" : ""} style="transform:scale(1.3);margin-top:6px">
+      <div style="flex:1;min-width:0"><div class="t">${esc(c.title)}${c.dup ? ` <span class="chip" style="color:var(--danger)">重複</span>` : ""}${c.restore ? ` <span class="chip">還原</span>` : ""}</div>
+      <div class="s">${esc(makeSummary(c.content))}</div>
+      <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select data-c="${i}" style="padding:4px 8px;font-size:13px">${clsOpts.map(([a, k]) => `<option value="${esc(a)}|${esc(k)}"${a === c.area && k === c.cat ? " selected" : ""}>${esc(a)}${k ? " / " + esc(k) : ""}</option>`).join("")}</select>
+      <span class="muted" style="white-space:nowrap">${c.restore ? "" : (c.confirmed ? "依資料夾" : `信心 ${Math.round((c.conf || 0) * 100)}%`)}</span></div>
+      <div class="muted">📎 ${esc(c.file)}</div></div></div>`).join("")}
+    ${cs.length > 500 ? `<div class="muted">（只顯示前 500 則，其餘依自動分類一併匯入）</div>` : ""}</div>`;
+  el.onchange = e => {
+    const t = e.target;
+    if (t.dataset.i) { cs[+t.dataset.i].include = t.checked; renderPreview(opt); }
+    if (t.dataset.c) { const [a, k] = t.value.split("|"); const c = cs[+t.dataset.c]; c.area = a; c.cat = k; c.confirmed = a !== INBOX; }
+  };
+  el.onclick = async e => {
+    const x = e.target.closest("[data-x]")?.dataset.x; if (!x) return;
+    if (x === "all" || x === "none") { cs.forEach(c => c.include = x === "all"); return renderPreview(opt); }
+    const chosen = cs.filter(c => c.include); if (!chosen.length) return toast("沒有勾選任何資料");
+    e.target.disabled = true; const prog = $("#iProg"); const ids = [];
+    for (const [k, c] of chosen.entries()) {
+      const { include, dup, conf, file, restore, backup, ...n } = c;
+      if (!restore) { let t = n.title, j = 2; while (byTitle(t)) t = `${n.title} (${j++})`; n.title = t; }
+      n.tags ||= []; n.summary = makeSummary(n.content); S.notes.set(n.id, n); S.vec.delete(n.id); await DB.put(n); ids.push(n.id);
+      if (k % 20 === 0) { prog.innerHTML = `<div class="card">💾 匯入中 ${k + 1} / ${chosen.length}</div>`; await new Promise(r => setTimeout(r)); }
+    }
+    let linked = 0;
+    if (opt.autoLink) for (const id of ids) { const n = S.notes.get(id); const ls = linkSuggestions(n); if (ls.length) { n.content = applyLinks(n, ls); linked += ls.length; await saveNote(n, { touch: false }); } }
+    S.ver++; updateBadge(); IMP.cands = [];
+    toast(`已匯入 ${ids.length} 則${linked ? `，加入 ${linked} 個連結` : ""}`); location.hash = "#/manage";
+  };
+}
+
 /* =================== 路由 =================== */
 function route() {
   if (graphStop) { graphStop(); graphStop = null; }
@@ -867,6 +1164,7 @@ function route() {
     case "tags": vTags(); break;
     case "graph": vGraph(); break;
     case "settings": vSettings(); break;
+    case "import": vImport(); break;
     default: vHome();
   }
   window.scrollTo(0, 0);
