@@ -35,6 +35,7 @@ nav.bottom .badge{position:absolute;top:2px;left:55%}
 .stat.work{background:var(--work)}.stat.dao{background:var(--dao)}.stat.inbox{background:var(--inbox)}
 .item{display:block;text-decoration:none;color:inherit;padding:10px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
+.item.old{opacity:.55}
 .item .t{font-weight:600;display:flex;gap:6px;align-items:center}
 .item .s{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .chip{display:inline-block;padding:1px 9px;border-radius:12px;font-size:12px;background:var(--code);border:1px solid var(--line);color:var(--muted);margin:2px 3px 2px 0;text-decoration:none;white-space:nowrap}
@@ -264,6 +265,64 @@ const outLinks = n => [...n.content.replace(/```[\s\S]*?```/g, "").matchAll(/\[\
 const backLinks = n => { const k = n.title.toLowerCase(); return allNotes().filter(o => o.id !== n.id && outLinks(o).some(l => l.toLowerCase() === k)); };
 function related(n, k = 5) { const v = vecOf(n); return allNotes().filter(o => o.id !== n.id).map(o => ({ o, s: cosine(v, vecOf(o)) })).filter(x => x.s > 0.15).sort((a, b) => b.s - a.s).slice(0, k); }
 
+/* =================== 類型與版本管理 =================== */
+const KIND_ICON = { Word: "📝", Excel: "📊", PowerPoint: "📽️", PDF: "📕", 網頁: "🌐", 文字: "📄", Markdown: "📄", CSV: "📊", JSON: "🧾", "ChatGPT 對話": "💬", "Claude 對話": "💬", "AI 收集": "🤖", 筆記: "✏️" };
+const KIND_BY_EXT = { md: "Markdown", markdown: "Markdown", txt: "文字", html: "網頁", htm: "網頁", csv: "CSV", tsv: "CSV", docx: "Word", xlsx: "Excel", pptx: "PowerPoint", pdf: "PDF", json: "JSON" };
+const kindOf = n => n.kind || (/ChatGPT|Claude|Gemini|Copilot|AI/.test(n.source || "") ? "AI 收集" : "筆記");
+const kindChip = n => `<span class="chip">${KIND_ICON[kindOf(n)] || "📄"} ${esc(kindOf(n))}</span>`;
+const verTime = n => String(n.srcTime || n.created || n.updated || "");
+/** 去掉「(2)、副本、final、v2、日期」等字尾，判斷是不是同一份檔案 */
+function normTitle(t) {
+  let s = String(t).toLowerCase().trim(), prev;
+  do {
+    prev = s;
+    s = s.replace(/\.(docx?|xlsx?|pptx?|pdf|md|txt|html?|csv)$/, "").replace(/\s*[（(]\d+[)）]$/, "")
+      .replace(/[\s_\-－]*(copy|副本|複本|拷貝|最終版|最終|final|修訂版|修訂|修改版|新版|舊版|new|old)$/, "")
+      .replace(/[\s_\-]*v\d+(\.\d+)*$/, "").replace(/[\s_\-]*(19|20)\d{2}[-_.\/年]?\d{1,2}[-_.\/月]?\d{1,2}日?$/, "").replace(/[\s_\-]*\d{6,8}$/, "").trim();
+  } while (s !== prev && s);
+  return s || String(t).toLowerCase();
+}
+/** 同類型＋同名（或內容高度相同）＝同一份檔案的不同版本；最新日期為最新版 */
+function versionFamilies(list) {
+  const par = new Map(list.map(n => [n.id, n.id]));
+  const find = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par.set(a, b); };
+  const byKey = new Map();
+  for (const n of list) { const k = kindOf(n) + "|" + normTitle(n.title); if (byKey.has(k)) uni(byKey.get(k), n.id); else byKey.set(k, n.id); }
+  const groups = new Map(); list.forEach(n => { const k = kindOf(n); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); });
+  for (const g of groups.values()) {
+    if (g.length > 1500) continue;
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+      if (find(g[i].id) === find(g[j].id)) continue;
+      if (cosine(vecOf(g[i]), vecOf(g[j])) > 0.85) uni(g[i].id, g[j].id);
+    }
+  }
+  const fam = new Map(); for (const n of list) { const r = find(n.id); if (!fam.has(r)) fam.set(r, []); fam.get(r).push(n); }
+  const info = new Map();
+  for (const m of fam.values()) {
+    if (m.length < 2) continue;
+    m.sort((a, b) => (b.latestPin ? 1 : 0) - (a.latestPin ? 1 : 0) || verTime(b).localeCompare(verTime(a)));
+    m.forEach((n, i) => info.set(n.id, { latest: m[0], members: m, old: i > 0 }));
+  }
+  return info;
+}
+let verCache = { ver: -1, info: new Map() };
+function versions() { if (verCache.ver !== S.ver) verCache = { ver: S.ver, info: versionFamilies(allNotes()) }; return verCache.info; }
+const verOf = n => versions().get(n.id);
+const isOld = n => !!verOf(n)?.old;
+function verChip(n) {
+  const v = verOf(n); if (!v) return "";
+  return v.old ? `<span class="chip" style="color:var(--danger);border-color:var(--danger)">🕘 舊版</span>` : `<span class="chip" style="color:var(--accent);border-color:var(--accent)">✅ 最新版・共 ${v.members.length} 版</span>`;
+}
+async function deleteOldVersion(n) {
+  const v = verOf(n); if (!v || !v.old) return;
+  await renameLinks(n.title, v.latest.title); await deleteNote(n.id);
+}
+async function setLatest(n) {
+  const v = verOf(n); if (!v) return;
+  for (const m of v.members) { const want = m.id === n.id; if (!!m.latestPin !== want) { m.latestPin = want; await saveNote(m, { touch: false }); } }
+}
+
 /* =================== 整理建議（自動管理） =================== */
 let anCache = null;
 function analyze() {
@@ -274,6 +333,7 @@ function analyze() {
   const dups = [];
   for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) {
     if (notes[i].area !== notes[j].area) continue;
+    const vi = verOf(notes[i]); if (vi && vi.members.includes(notes[j])) continue;
     const key = notes[i].id + "|" + notes[j].id; if (S.dismissed.has(key)) continue;
     const s = cosine(vecOf(notes[i]), vecOf(notes[j])); if (s > 0.8) dups.push({ a: notes[i], b: notes[j], s, key });
   }
@@ -282,7 +342,8 @@ function analyze() {
   const orphans = notes.filter(n => !outLinks(n).length && !linkedTitles.has(n.title.toLowerCase()) && n.area !== INBOX);
   const untagged = notes.filter(n => !n.tags.length);
   const stale = notes.filter(n => (Date.now() - new Date(n.updated)) > 180 * 864e5 && !n.pinned);
-  const r = { inbox, unconfirmed, dups, links, orphans, untagged, stale, todo: inbox.length + dups.length + links.length + untagged.length };
+  const olds = notes.filter(isOld);
+  const r = { inbox, unconfirmed, dups, links, orphans, untagged, stale, olds, todo: inbox.length + dups.length + links.length + untagged.length + olds.length };
   anCache = { ver: S.ver, r }; return r;
 }
 function updateBadge() { clearTimeout(updateBadge.t); updateBadge.t = setTimeout(() => { const b = $("#manageBadge"); const n = analyze().todo; b.hidden = !n; b.textContent = n > 99 ? "99+" : n; }, 400); }
@@ -392,8 +453,8 @@ const view = $("#view");
 function setTitle(t) { $("#pageTitle").textContent = t; document.title = t + "｜AI 知識庫"; }
 function navOn(k) { $$("#nav a").forEach(a => a.classList.toggle("on", a.dataset.k === k)); }
 const areaChip = n => `<span class="chip a-${esc(n.area)}">${esc(n.area)}${n.cat ? " / " + esc(n.cat) : ""}</span>`;
-const noteItem = n => `<a class="item" href="#/note/${n.id}"><div class="t">${n.pinned ? "📌" : ""}${esc(n.title)}</div><div class="s">${esc(n.summary || "")}</div><div>${areaChip(n)}${n.tags.slice(0, 4).map(t => `<span class="chip">#${esc(t)}</span>`).join("")}<span class="muted"> · ${fmtDate(n.updated)}</span></div></a>`;
-const sortUpd = arr => arr.sort((a, b) => (b.pinned - a.pinned) || b.updated.localeCompare(a.updated));
+const noteItem = n => `<a class="item${isOld(n) ? " old" : ""}" href="#/note/${n.id}"><div class="t">${n.pinned ? "📌" : ""}${esc(n.title)}</div><div class="s">${esc(n.summary || "")}</div><div>${verChip(n)}${kindChip(n)}${areaChip(n)}${n.tags.slice(0, 4).map(t => `<span class="chip">#${esc(t)}</span>`).join("")}<span class="muted"> · ${fmtDate(n.updated)}</span></div></a>`;
+const sortUpd = arr => arr.sort((a, b) => (b.pinned - a.pinned) || (isOld(a) - isOld(b)) || b.updated.localeCompare(a.updated));
 
 function vHome() {
   setTitle("AI 知識庫"); navOn("home");
@@ -406,7 +467,7 @@ function vHome() {
       <a class="stat dao" href="#/area/道場"><b>${cnt("道場")}</b>道場</a>
       <a class="stat inbox" href="#/area/${INBOX}"><b>${cnt(INBOX)}</b>收件匣</a>
     </div>
-    ${an.todo ? `<div class="card"><h2>🧹 有 ${an.todo} 項待整理</h2><div class="muted">收件匣 ${an.inbox.length}・可能重複 ${an.dups.length}・可加連結 ${an.links.length}・無標籤 ${an.untagged.length}</div><div class="row" style="margin-top:8px"><button class="btn pri sm" id="autoAll">一鍵自動整理</button><a class="btn sm" href="#/manage">查看細項</a></div></div>` : ""}
+    ${an.todo ? `<div class="card"><h2>🧹 有 ${an.todo} 項待整理</h2><div class="muted">收件匣 ${an.inbox.length}・舊版 ${an.olds.length}・可能重複 ${an.dups.length}・可加連結 ${an.links.length}・無標籤 ${an.untagged.length}</div><div class="row" style="margin-top:8px"><button class="btn pri sm" id="autoAll">一鍵自動整理</button><a class="btn sm" href="#/manage">查看細項</a></div></div>` : ""}
     ${pinned.length ? `<div class="card"><h2>📌 置頂</h2>${pinned.map(noteItem).join("")}</div>` : ""}
     <div class="card"><h2>🕘 最近更新</h2>${sortUpd(ns.filter(n => !n.pinned)).slice(0, 12).map(noteItem).join("") || `<div class="empty">還沒有筆記，按下方「＋收集」貼上 AI 內容，或 <a href="#/import">匯入舊資料</a></div>`}</div>
     <div class="row"><a class="btn sm" href="#/import">📦 匯入舊資料</a><a class="btn sm" href="#/tags">🏷️ 全部標籤</a><a class="btn sm" href="#/graph">🕸️ 關聯圖</a><a class="btn sm" href="#/settings">⚙︎ 備份與分類規則</a></div>`;
@@ -426,6 +487,16 @@ function vArea(area, cat) {
     <a class="btn" href="#/new/${encodeURIComponent(area)}/${encodeURIComponent(cat || "")}">＋ 在這裡新增筆記</a>`;
 }
 
+function verCard(n) {
+  const v = verOf(n); if (!v) return "";
+  const row = m => `<div class="item${m.id === v.latest.id ? "" : " old"}" style="opacity:1"><div class="t">${m.id === v.latest.id ? "✅" : "🕘"} ${m.id === n.id ? `<b>${esc(m.title)}</b>（本則）` : `<a href="#/note/${m.id}">${esc(m.title)}</a>`}</div>
+    <div class="muted">${KIND_ICON[kindOf(m)] || ""} ${esc(kindOf(m))}・版本日期 ${fmtDate(verTime(m))}${m.file ? "・" + esc(m.file) : ""}</div>
+    ${m.id === v.latest.id ? "" : `<div class="row" style="margin-top:4px"><button class="btn sm danger" data-v="del" data-id="${m.id}">🗑 刪除此舊版</button><button class="btn sm" data-v="latest" data-id="${m.id}">改設為最新版</button></div>`}</div>`;
+  return `<div class="card" style="border-color:${v.old ? "var(--danger)" : "var(--accent)"}">
+    <h2>${v.old ? `🕘 這是舊版本，最新版是「<a href="#/note/${v.latest.id}">${esc(v.latest.title)}</a>」` : `📚 版本紀錄（共 ${v.members.length} 版，本則為最新版）`}</h2>
+    <div class="muted">同類型（${esc(kindOf(n))}）、同名稱或內容幾乎相同，視為同一份檔案。舊版不會自動刪除，確認後可手動刪除。</div>
+    ${v.members.map(row).join("")}</div>`;
+}
 function vNote(id) {
   const n = S.notes.get(id); if (!n) { view.innerHTML = `<div class="empty">找不到這則筆記</div>`; return; }
   setTitle(n.title); navOn(n.area);
@@ -435,8 +506,8 @@ function vNote(id) {
   view.innerHTML = `
     <div class="card">
       <h2 style="font-size:20px">${n.pinned ? "📌 " : ""}${esc(n.title)}</h2>
-      <div>${areaChip(n)}${n.confirmed ? "" : `<span class="chip" title="系統自動分類，尚未確認">🤖 自動</span>`}${n.tags.map(t => `<a class="chip" href="#/search/${encodeURIComponent("#" + t)}">#${esc(t)}</a>`).join("")}</div>
-      <div class="muted">來源：${esc(n.source || "-")}・建立 ${fmtDate(n.created)}・更新 ${fmtDate(n.updated)}</div>
+      <div>${verChip(n)}${kindChip(n)}${areaChip(n)}${n.confirmed ? "" : `<span class="chip" title="系統自動分類，尚未確認">🤖 自動</span>`}${n.tags.map(t => `<a class="chip" href="#/search/${encodeURIComponent("#" + t)}">#${esc(t)}</a>`).join("")}</div>
+      <div class="muted">來源：${esc(n.source || "-")}${n.file ? "・檔案 " + esc(n.file) : ""}・版本日期 ${fmtDate(verTime(n))}・更新 ${fmtDate(n.updated)}</div>
       <div class="row" style="margin-top:8px">
         <a class="btn sm pri" href="#/edit/${n.id}">✏️ 編輯</a>
         <button class="btn sm" id="bPin">${n.pinned ? "取消置頂" : "📌 置頂"}</button>
@@ -445,11 +516,18 @@ function vNote(id) {
         <button class="btn sm" id="bCopy">📋 複製</button>
       </div>
     </div>
+    ${verCard(n)}
     ${sug.length ? `<div class="card"><h2>🔗 建議加入連結</h2>${sug.map(t => `<span class="chip">${esc(t)}</span>`).join("")}<div><button class="btn sm pri" id="bLink" style="margin-top:6px">自動加上 [[連結]]</button></div></div>` : ""}
     ${Object.keys(data).length ? `<div class="card"><div class="tbl md"><table>${Object.entries(data).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${inline(v)}</td></tr>`).join("")}</table></div></div>` : ""}
     <div class="card md" id="mdBody">${md(body) || `<div class="empty">（空白筆記）</div>`}</div>
     <div class="card"><h2>↩︎ 反向連結（${bl.length}）</h2>${bl.map(noteItem).join("") || `<div class="muted">尚無其他筆記連到這裡</div>`}</div>
     <div class="card"><h2>🧭 相關筆記</h2>${rel.map(x => noteItem(x.o)).join("") || `<div class="muted">尚無相似筆記</div>`}</div>`;
+  view.onclick = async e => {
+    const b = e.target.closest("[data-v]"); if (!b) return; const t = S.notes.get(b.dataset.id); if (!t) return;
+    if (b.dataset.v === "del") { if (!confirm(`刪除舊版「${t.title}」（${fmtDate(verTime(t))}）？\n連到它的連結會改指向最新版。`)) return; const latest = verOf(t).latest; await deleteOldVersion(t); toast("已刪除舊版"); if (t.id === n.id) { location.hash = "#/note/" + latest.id; return; } }
+    else if (b.dataset.v === "latest") { await setLatest(t); toast("已設為最新版"); }
+    route();
+  };
   $("#bPin").onclick = async () => { n.pinned = !n.pinned; await saveNote(n, { touch: false }); route(); };
   $("#bOk") && ($("#bOk").onclick = async () => { n.confirmed = true; await saveNote(n, { touch: false }); toast("已確認，系統會以此學習分類"); route(); });
   $("#bCopy").onclick = () => { navigator.clipboard?.writeText(n.content).then(() => toast("已複製內容"), () => toast("無法複製")); };
@@ -556,7 +634,7 @@ function vCapture() {
   const prep = () => { const raw = $("#cText").value; const parts = $("#cMulti").checked ? raw.split(/^\s*===+\s*$/m) : [raw]; return parts.map(p => $("#cClean").checked ? cleanAI(p) : p.trim()).filter(Boolean); };
   $("#cSrc").onchange = e => localStorage.setItem("vault:src", e.target.value);
   $("#cPaste").onclick = async () => { try { $("#cText").value = await navigator.clipboard.readText(); } catch { toast("手機不允許讀剪貼簿，請長按輸入框貼上"); } };
-  const build = text => { const title = autoTitle(text); const c = classify(title, text); return { id: uid(), title: byTitle(title) ? `${title} ${today()}` : title, area: c.area, cat: c.cat, tags: c.tags, source: $("#cSrc").value, content: text, created: now(), updated: now(), pinned: false, confirmed: false, _conf: c.conf }; };
+  const build = text => { const title = autoTitle(text); const c = classify(title, text); return { id: uid(), title: byTitle(title) ? `${title} ${today()}` : title, area: c.area, cat: c.cat, tags: c.tags, source: $("#cSrc").value, kind: /AI|ChatGPT|Claude|Gemini|Copilot/.test($("#cSrc").value) ? "AI 收集" : "筆記", srcTime: now(), content: text, created: now(), updated: now(), pinned: false, confirmed: false, _conf: c.conf }; };
   $("#cQuick").onclick = async () => {
     const parts = prep(); if (!parts.length) return toast("請先貼上內容");
     const saved = [];
@@ -595,6 +673,7 @@ function vManage() {
     <div class="card"><div class="muted">系統會自動：收件匣歸檔、未確認分類重新判斷、補標籤、把提到的筆記名稱加上 [[連結]]。</div><button class="btn pri" id="mAll" style="margin-top:8px">⚡ 一鍵全部自動整理</button></div>
     ${sec(`📥 收件匣（${an.inbox.length}）`, an.inbox.map(n => { const c = classify(n.title, n.content, n.id); return `<div class="item"><a href="#/note/${n.id}" class="t">${esc(n.title)}</a><div class="muted">建議：${c.area === INBOX ? "無法判斷" : esc(c.area + " / " + c.cat)}</div><div class="row" style="margin-top:4px">${c.area !== INBOX ? `<button class="btn sm pri" data-act="file" data-id="${n.id}" data-a="${esc(c.area)}" data-c="${esc(c.cat)}">歸檔</button>` : ""}<button class="btn sm" data-act="move" data-id="${n.id}">手動選擇</button></div></div>`; }).join("") || `<div class="muted">收件匣是空的 👍</div>`)}
     ${sec(`🤖 待確認的自動分類（${an.unconfirmed.length}）`, an.unconfirmed.slice(0, 30).map(n => `<div class="item"><a href="#/note/${n.id}" class="t">${esc(n.title)}</a>${areaChip(n)}<div class="row" style="margin-top:4px"><button class="btn sm pri" data-act="ok" data-id="${n.id}">✔ 正確</button><button class="btn sm" data-act="move" data-id="${n.id}">改分類</button></div></div>`).join("") || `<div class="muted">全部已確認</div>`, an.unconfirmed.length ? `<button class="btn sm" data-act="okall" style="margin-top:6px">全部標為正確</button>` : "")}
+    ${sec(`🕘 舊版本（${an.olds.length}）`, `<div class="muted">同類型、同一份檔案保留最新版，以下舊版僅標註，請確認後手動刪除。</div>` + [...new Map(an.olds.map(o => [verOf(o).latest.id, verOf(o)])).values()].map(v => `<div class="item"><div class="t">✅ <a href="#/note/${v.latest.id}">${esc(v.latest.title)}</a></div><div class="muted">${esc(kindOf(v.latest))}・最新 ${fmtDate(verTime(v.latest))}</div>${v.members.slice(1).map(o => `<div class="row" style="margin:4px 0 0 14px;flex-wrap:nowrap"><span style="flex:1;opacity:.7">🕘 <a href="#/note/${o.id}">${esc(o.title)}</a> <span class="muted">${fmtDate(verTime(o))}</span></span><button class="btn sm danger" data-act="delold" data-id="${o.id}">刪除</button></div>`).join("")}</div>`).join("") || `<div class="muted">沒有舊版本</div>`, an.olds.length ? `<button class="btn sm danger" data-act="delallold" style="margin-top:6px">刪除全部 ${an.olds.length} 個舊版</button>` : "")}
     ${sec(`👯 可能重複（${an.dups.length}）`, an.dups.map(d => `<div class="item"><a href="#/note/${d.a.id}">${esc(d.a.title)}</a> ⇄ <a href="#/note/${d.b.id}">${esc(d.b.title)}</a> <span class="muted">${Math.round(d.s * 100)}%</span><div class="row" style="margin-top:4px"><button class="btn sm pri" data-act="merge" data-a="${d.a.id}" data-b="${d.b.id}">合併成一則</button><button class="btn sm" data-act="notdup" data-k="${d.key}">不是重複</button></div></div>`).join("") || `<div class="muted">沒有重複</div>`)}
     ${sec(`🔗 可自動加連結（${an.links.length}）`, an.links.map(x => `<div class="item"><a href="#/note/${x.n.id}" class="t">${esc(x.n.title)}</a><div class="muted">提到：${x.t.map(esc).join("、")}</div></div>`).join("") || `<div class="muted">沒有</div>`, an.links.length ? `<button class="btn sm pri" data-act="linkall" style="margin-top:6px">全部加上連結</button>` : "")}
     ${sec(`🏷️ 沒有標籤（${an.untagged.length}）`, an.untagged.slice(0, 30).map(n => `<a class="chip" href="#/note/${n.id}">${esc(n.title)}</a>`).join("") || `<div class="muted">沒有</div>`)}
@@ -604,6 +683,8 @@ function vManage() {
     const b = e.target.closest("[data-act]"); if (!b) return; const act = b.dataset.act;
     if (act === "file") { const n = S.notes.get(b.dataset.id); n.area = b.dataset.a; n.cat = b.dataset.c; n.confirmed = true; await saveNote(n, { touch: false }); toast("已歸檔"); }
     else if (act === "move") return movePicker(S.notes.get(b.dataset.id));
+    else if (act === "delold") { const o = S.notes.get(b.dataset.id); if (!confirm(`刪除舊版「${o.title}」？`)) return; await deleteOldVersion(o); toast("已刪除舊版"); }
+    else if (act === "delallold") { const olds = analyze().olds; if (!confirm(`確定刪除全部 ${olds.length} 個舊版？（最新版會保留）`) || !confirm("再次確認：刪除後無法復原，建議先匯出備份")) return; for (const o of olds) await deleteOldVersion(o); toast(`已刪除 ${olds.length} 個舊版`); }
     else if (act === "ok") { const n = S.notes.get(b.dataset.id); n.confirmed = true; await saveNote(n, { touch: false }); }
     else if (act === "okall") { for (const n of analyze().unconfirmed) { n.confirmed = true; await saveNote(n, { touch: false }); } toast("已全部確認"); }
     else if (act === "notdup") { S.dismissed.add(b.dataset.k); S.ver++; await DB.setMeta("dismissed", [...S.dismissed]); }
@@ -735,7 +816,7 @@ function vSettings() {
     const enc = new TextEncoder(); const used = new Set();
     const files = allNotes().map(n => {
       const dir = n.area + (n.cat ? "/" + n.cat : ""); let name = n.title.replace(/[\\/:*?"<>|]/g, "_"); let p = `${dir}/${name}.md`, k = 1; while (used.has(p)) p = `${dir}/${name} ${++k}.md`; used.add(p);
-      const fm = `---\n區域: ${n.area}\n分類: ${n.cat}\ntags: [${n.tags.join(", ")}]\n來源: ${n.source}\n建立: ${n.created}\n更新: ${n.updated}\n---\n`;
+      const fm = `---\n區域: ${n.area}\n分類: ${n.cat}\ntags: [${n.tags.join(", ")}]\n類型: ${kindOf(n)}\n版本: ${verOf(n) ? (isOld(n) ? "舊版（最新：" + verOf(n).latest.title + "）" : "最新版") : "唯一"}\n來源: ${n.source}\n建立: ${n.created}\n更新: ${n.updated}\n---\n`;
       return { name: p, data: enc.encode(fm + n.content) };
     });
     download(`知識庫-${today()}.zip`, makeZip(files));
@@ -985,20 +1066,20 @@ function chatgptConvs(arr, o) {
     }
     msgs.reverse();
     const ts = x => x ? new Date(x * 1000).toISOString() : null;
-    return { title: c.title || "ChatGPT 對話", created: ts(c.create_time), updated: ts(c.update_time), source: "ChatGPT（舊對話）", content: fmtChat(msgs, o.onlyAI) };
+    return { title: c.title || "ChatGPT 對話", created: ts(c.create_time), updated: ts(c.update_time), source: "ChatGPT（舊對話）", kind: "ChatGPT 對話", content: fmtChat(msgs, o.onlyAI) };
   });
 }
 function claudeConvs(arr, o) {
   return arr.map(c => {
     const msgs = (c.chat_messages || []).map(m => ({ role: m.sender === "human" ? "user" : "assistant", text: (m.text || (m.content || []).filter(x => x.type === "text").map(x => x.text).join("\n") || "").trim() })).filter(m => m.text);
-    return { title: c.name || "Claude 對話", created: c.created_at, updated: c.updated_at, source: "Claude（舊對話）", content: fmtChat(msgs, o.onlyAI) };
+    return { title: c.name || "Claude 對話", created: c.created_at, updated: c.updated_at, source: "Claude（舊對話）", kind: "Claude 對話", content: fmtChat(msgs, o.onlyAI) };
   });
 }
 async function extractFile(name, getBuf, lastMod, o) {
   const ext = (name.split(".").pop() || "").toLowerCase();
   const title = name.split("/").pop().replace(/\.[^.]+$/, "");
   const date = lastMod ? new Date(lastMod).toISOString() : null;
-  const one = content => [{ title, content, source: "舊資料", created: date, updated: date, path: name, file: name.split("/").pop() }];
+  const one = content => [{ title, content, source: "舊資料", kind: KIND_BY_EXT[ext] || "文字", created: date, updated: date, path: name, file: name.split("/").pop() }];
   switch (ext) {
     case "md": case "markdown": case "txt": return one(decodeText(await getBuf()));
     case "html": case "htm": return one(htmlToMd(decodeText(await getBuf())));
@@ -1048,11 +1129,11 @@ function makeCandidate(title, text, r, fm, o) {
   return {
     id: uid(), title: title.trim().slice(0, 60) || "未命名", area: area || c.area, cat: area ? (area === INBOX ? "" : cat) : c.cat, conf: area ? 1 : c.conf,
     tags: [...new Set([...fmTags, ...c.tags, ...(o.tagOld ? ["舊資料"] : [])])], source: fm["來源"] || r.source || "舊資料",
-    content: text, created: r.created || now(), updated: r.updated || r.created || now(), pinned: false, confirmed: !!area, file: r.file || "", include: true
+    content: text, kind: r.kind || "文字", srcTime: r.updated || r.created || now(), created: r.created || now(), updated: r.updated || r.created || now(), pinned: false, confirmed: !!area, file: r.file || "", include: true
   };
 }
 function buildCandidates(raw, o) {
-  const out = [], seen = new Set(allNotes().map(n => hashText(n.content)));
+  const batch = new Map(), out = [], seen = new Set(allNotes().map(n => hashText(n.content) + "@" + verTime(n).slice(0, 16)));
   for (const r of raw) {
     if (r.error) continue;
     if (r.backup) { if (!r.id || !r.title) continue; out.push({ ...r, tags: r.tags || [], include: true, restore: true, conf: 1, file: "備份檔" }); continue; }
@@ -1060,7 +1141,12 @@ function buildCandidates(raw, o) {
     const parts = o.split ? splitByHeadings(r.title, text) : null;
     const list = parts ? parts.map(p => makeCandidate(p.title, p.text, r, data, o)) : [makeCandidate(r.title, text, r, data, o)];
     if (parts) { const hub = makeCandidate(r.title, `# ${r.title}\n\n由舊文件「${r.file || r.title}」拆分：\n\n` + list.map(x => `- [[${x.title}]]`).join("\n"), r, data, o); hub.area = list[0].area; hub.cat = list[0].cat; list.unshift(hub); }
-    for (const c of list) { const h = hashText(c.content); if (seen.has(h)) { c.dup = true; c.include = !o.skipDup; } seen.add(h); out.push(c); }
+    for (const c of list) {
+      const h = hashText(c.content) + "@" + verTime(c).slice(0, 16); const prev = batch.get(h);
+      if (prev && /[（(]\d+[)）]|copy|副本|複本/i.test(prev.title) && !/[（(]\d+[)）]|copy|副本|複本/i.test(c.title)) { prev.same = true; prev.include = !o.skipDup; batch.set(h, c); }
+      else if (seen.has(h)) { c.same = true; c.include = !o.skipDup; }
+      if (!prev) batch.set(h, c); seen.add(h); out.push(c);
+    }
   }
   return out;
 }
@@ -1080,7 +1166,7 @@ function vImport() {
       <hr class="sep">
       ${cb("split", "長文件依「標題」拆成多則筆記（另建一則目錄筆記）")}
       ${cb("tagOld", "加上 #舊資料 標籤")}
-      ${cb("skipDup", "跳過內容重複的資料")}
+      ${cb("skipDup", "內容與日期都完全相同的檔案不重複匯入（不同日期的版本會保留，並標註舊版）")}
       ${cb("onlyAI", "AI 對話只保留 AI 的回答（不含我的提問）")}
       ${cb("autoLink", "匯入後自動加上 [[連結]]")}
     </div>
@@ -1111,13 +1197,16 @@ function renderPreview(opt) {
   const cs = IMP.cands, el = $("#iPrev");
   const clsOpts = [...areaList().flatMap(a => catsOf(a).map(c => [a, c])), [INBOX, ""]];
   const cnt = a => cs.filter(c => c.include && c.area === a).length;
+  const vi = versionFamilies([...allNotes(), ...cs.filter(c => c.include && !c.restore)]);
+  const vLabel = c => { const v = vi.get(c.id); if (!v) return ""; return v.old ? ` <span class="chip" style="color:var(--danger)">🕘 舊版（較新：${esc(v.latest.title)}）</span>` : ` <span class="chip" style="color:var(--accent)">✅ 最新版・共 ${v.members.length} 版</span>`; };
+  const oldN = cs.filter(c => vi.get(c.id)?.old).length;
   el.innerHTML = `<div class="card"><h2>🔎 預覽：共 ${cs.length} 則</h2>
-    <div class="muted">勾選 ${cs.filter(c => c.include).length} 則・工作 ${cnt("工作")}・道場 ${cnt("道場")}・收件匣 ${cnt(INBOX)}・重複 ${cs.filter(c => c.dup).length}${cs.some(c => c.restore) ? "・備份還原 " + cs.filter(c => c.restore).length : ""}</div>
+    <div class="muted">勾選 ${cs.filter(c => c.include).length} 則・工作 ${cnt("工作")}・道場 ${cnt("道場")}・收件匣 ${cnt(INBOX)}・舊版 ${oldN}・完全相同 ${cs.filter(c => c.same).length}${cs.some(c => c.restore) ? "・備份還原 " + cs.filter(c => c.restore).length : ""}</div>
     ${IMP.errors.length ? `<details style="margin-top:6px"><summary class="muted" style="color:var(--danger)">⚠️ ${IMP.errors.length} 個檔案無法讀取</summary><div class="muted">${IMP.errors.map(esc).join("<br>")}</div></details>` : ""}
     <div class="row" style="margin:8px 0"><button class="btn sm" data-x="all">全選</button><button class="btn sm" data-x="none">全不選</button><button class="btn pri" data-x="go">✅ 匯入勾選的 ${cs.filter(c => c.include).length} 則</button></div>
     ${cs.slice(0, 500).map((c, i) => `<div class="item" style="display:flex;gap:8px;align-items:flex-start">
       <input type="checkbox" data-i="${i}" ${c.include ? "checked" : ""} style="transform:scale(1.3);margin-top:6px">
-      <div style="flex:1;min-width:0"><div class="t">${esc(c.title)}${c.dup ? ` <span class="chip" style="color:var(--danger)">重複</span>` : ""}${c.restore ? ` <span class="chip">還原</span>` : ""}</div>
+      <div style="flex:1;min-width:0"><div class="t">${esc(c.title)}${c.same ? ` <span class="chip" style="color:var(--danger)">完全相同，略過</span>` : ""}${c.include ? vLabel(c) : ""} ${kindChip(c)}${c.restore ? ` <span class="chip">還原</span>` : ""}</div>
       <div class="s">${esc(makeSummary(c.content))}</div>
       <div class="row" style="flex-wrap:nowrap;margin-top:4px"><select data-c="${i}" style="padding:4px 8px;font-size:13px">${clsOpts.map(([a, k]) => `<option value="${esc(a)}|${esc(k)}"${a === c.area && k === c.cat ? " selected" : ""}>${esc(a)}${k ? " / " + esc(k) : ""}</option>`).join("")}</select>
       <span class="muted" style="white-space:nowrap">${c.restore ? "" : (c.confirmed ? "依資料夾" : `信心 ${Math.round((c.conf || 0) * 100)}%`)}</span></div>
@@ -1134,7 +1223,7 @@ function renderPreview(opt) {
     const chosen = cs.filter(c => c.include); if (!chosen.length) return toast("沒有勾選任何資料");
     e.target.disabled = true; const prog = $("#iProg"); const ids = [];
     for (const [k, c] of chosen.entries()) {
-      const { include, dup, conf, file, restore, backup, ...n } = c;
+      const { include, same, conf, restore, backup, ...n } = c;
       if (!restore) { let t = n.title, j = 2; while (byTitle(t)) t = `${n.title} (${j++})`; n.title = t; }
       n.tags ||= []; n.summary = makeSummary(n.content); S.notes.set(n.id, n); S.vec.delete(n.id); await DB.put(n); ids.push(n.id);
       if (k % 20 === 0) { prog.innerHTML = `<div class="card">💾 匯入中 ${k + 1} / ${chosen.length}</div>`; await new Promise(r => setTimeout(r)); }
