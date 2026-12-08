@@ -76,6 +76,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .sheet{background:var(--panel);width:100%;max-width:640px;max-height:75vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .conf{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}.conf i{display:block;height:100%;background:var(--accent)}
 #graph{width:100%;height:65vh;background:var(--panel);border:1px solid var(--line);border-radius:14px;touch-action:none}
+.chip.st-latest{color:var(--accent);border-color:var(--accent)}.chip.st-old{color:var(--dao);border-color:var(--dao)}.chip.st-dup{color:var(--danger);border-color:var(--danger)}
 .empty{text-align:center;color:var(--muted);padding:30px 0}
 hr.sep{border:0;border-top:1px solid var(--line);margin:12px 0}
 @media (min-width:900px){main{padding-top:20px}}
@@ -465,6 +466,7 @@ function vHome() {
   view.innerHTML = `
     <input type="search" id="homeQ" placeholder="🔍 搜尋全部筆記、#標籤…">
     <a class="card" href="#/ask" style="display:block;text-decoration:none;color:inherit"><b>🤖 問 AI</b> <span class="muted">讓 AI 自動讀取相關筆記，回答、整理報告、估價表、待辦…</span></a>
+    <a class="card" href="#/files" style="display:block;text-decoration:none;color:inherit"><b>🗂️ 電腦檔案管理</b> <span class="muted">管理電腦資料夾：相同檔案一鍵清理留最新、相關檔案自動連結、標示與搜尋</span></a>
     <div class="grid" style="margin-top:10px">
       <a class="stat work" href="#/area/工作"><b>${cnt("工作")}</b>工作</a>
       <a class="stat dao" href="#/area/道場"><b>${cnt("道場")}</b>道場</a>
@@ -1585,6 +1587,432 @@ function ansHtml(m) {
 }
 
 /* =================== 路由 =================== */
+/* =================== 🗂️ 電腦檔案管理（單機：重複／舊版一鍵清理、相關檔案連結、標示、搜尋） =================== */
+const FM_TRASH = "_舊檔待刪", FM_INDEX = "_檔案索引.json", FM_FULL = 64 << 20, FM_TEXT_MAX = 12000;
+const FM_SKIP_DIR = /^(\.|_舊檔待刪$|\$RECYCLE\.BIN$|System Volume Information$|node_modules$)/i;
+const FM_KINDS = [
+  ["3D 模型", "🧊", /^(step|stp|igs|iges|x_t|x_b|sat|stl|3mf|obj|sldprt|sldasm|prt|asm|ipt|iam|catpart|catproduct|par|psm|f3d|3dm|jt|neu)$/],
+  ["2D 圖面", "📐", /^(dwg|dxf|drw|slddrw|idw|catdrawing|dft|frm)$/],
+  ["PDF", "📕", /^pdf$/], ["Word", "📝", /^(docx?|odt|rtf)$/], ["Excel", "📊", /^(xlsx?|xlsm|xlsb|ods|csv|tsv)$/], ["簡報", "📽️", /^(pptx?|odp)$/],
+  ["文字", "📄", /^(txt|md|markdown|json|xml|html?|ini|cfg|log)$/], ["圖片", "🖼️", /^(jpe?g|png|gif|bmp|tiff?|webp|heic|svg)$/],
+  ["影音", "🎞️", /^(mp4|mov|avi|mkv|wmv|mp3|wav|m4a)$/],
+  ["程式", "💾", /^(gxw|gx3|gxp|gx2|cxp|smc2|kpr|ap\d+|zap\d+|l5x|acd|mer|py|js|c|cpp|h|cs|vb|bas|st|scl)$/],
+  ["壓縮檔", "🗜️", /^(zip|rar|7z|tar|gz)$/]
+];
+// 暫存／備份檔：Office 鎖定檔 ~$、AutoCAD .bak/.dwl/.sv$、Creo trail 記錄、Thumbs.db…
+const FM_TEMP = /^(~\$|\._|~)|\.(bak|tmp|temp|dwl2?|sv\$|ac\$|\$\$\$|wbk|swp|crdownload)$|~$|^(thumbs\.db|desktop\.ini|\.ds_store)$|^trail\.txt(\.\d+)?$|^std\.out(\.\d+)?$/i;
+const FM_CREO = /^(.+)\.(prt|asm|drw|frm|lay|sec|mfg|neu)\.(\d+)$/i;   // Creo 版本：part.prt.5（數字大＝新）
+const FM_TEXT = new Set(["md", "markdown", "txt", "docx", "xlsx", "pptx", "html", "htm", "csv", "tsv", "pdf"]);
+const FM_FAM = { doc: "docx", xls: "xlsx", ppt: "pptx", stp: "step", iges: "igs", htm: "html", jpeg: "jpg", tif: "tiff", markdown: "md" };
+const FM_ST = { latest: ["✅", "最新", "st-latest"], old: ["🕘", "舊版", "st-old"], dup: ["♻️", "重複", "st-dup"], temp: ["🗑️", "暫存", "st-dup"] };
+const FM = { loaded: false, roots: [], files: new Map(), h: new Map(), vec: new Map(), busy: false, q: "", fs: "all", fk: "", sort: "mtime", limit: 150, A: null,
+  readText: localStorage.getItem("fm:text") !== "0", cross: localStorage.getItem("fm:cross") === "1", mode: localStorage.getItem("fm:mode") || "trash" };
+const FMDB = {
+  db: null,
+  open() { return this.p ||= new Promise(res => { try { const r = indexedDB.open("ai-file-manager", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("roots", { keyPath: "id" }); d.createObjectStore("files", { keyPath: "key" }); }; r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => res(); } catch { res(); } }); },
+  tx(s, mode, fn) { if (!this.db) return Promise.resolve([]); return new Promise((res, rej) => { const t = this.db.transaction(s, mode); const q = fn(t.objectStore(s)); t.oncomplete = () => res(q?.result); t.onerror = () => rej(t.error); }); },
+  all(s) { return this.tx(s, "readonly", o => o.getAll()); },
+  put(s, arr) { return this.tx(s, "readwrite", o => { arr.forEach(x => o.put(x)); }); },
+  del(s, keys) { return this.tx(s, "readwrite", o => { keys.forEach(k => o.delete(k)); }); }
+};
+const fmSz = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : b >= 1024 ? (b / 1024).toFixed(0) + " KB" : (b || 0) + " B";
+const fmDate = t => fmtDate(new Date(t).toISOString());
+const fmGroup = (arr, f) => { const m = new Map(); for (const x of arr) { const k = f(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+const fmFam = e => FM_FAM[e] || e;
+const fmRoot = r => FM.roots.find(x => x.id === r.root);
+const fmWhere = r => (fmRoot(r)?.name || "?") + "\\" + r.path.replace(/\//g, "\\");
+function fmParse(name) {
+  const c = name.match(FM_CREO); if (c) return { base: c[1], ext: c[2].toLowerCase(), creo: +c[3] };
+  const i = name.lastIndexOf("."); return { base: i > 0 ? name.slice(0, i) : name, ext: i > 0 ? name.slice(i + 1).toLowerCase() : "", creo: 0 };
+}
+const fmKind = r => r.temp ? ["暫存/備份", "🗑️"] : (FM_KINDS.find(k => k[2].test(r.ext)) || ["其他", "📦"]);
+/** 去掉「(2)、 - 複製、副本、v2、rev A、最終版、日期」等，判斷是不是同一份檔案的不同版本（料號數字不會被去掉） */
+function fmNorm(base) {
+  let s = base.toLowerCase().normalize("NFKC").trim(), prev;
+  do {
+    prev = s;
+    s = s.replace(/^(copy of|複製\s*-)\s*/, "").replace(/\s*[（(]\d{1,2}[)）]$/, "")
+      .replace(/[\s_\-]*(-\s*)?(複製|copy|副本|複本|拷貝)$/, "")
+      .replace(/[\s_\-]*(最終版|最終|final|修訂版|修訂|修改版|修改|新版|舊版|new|old|備份|backup)$/, "")
+      .replace(/[\s_\-]+v(er)?\.?\s*\d{1,3}(\.\d{1,2})?$/, "").replace(/^(.*[^\da-z])v\d{1,3}$/, "$1")
+      .replace(/[\s_\-]+rev\.?\s*[a-z0-9]{1,2}$/, "")
+      .replace(/[\s_\-]*(19|20)\d{2}[-_.\/年]?(0[1-9]|1[0-2])[-_.\/月]?(0[1-9]|[12]\d|3[01])日?$/, "").trim();
+  } while (s !== prev && s);
+  return s || base.toLowerCase();
+}
+/** 檔名中的料號／型號／專案編號，如 HG15、MSMF042L1、P2401-015 */
+function fmCodes(s) {
+  const out = new Set();
+  for (const m of String(s).toUpperCase().normalize("NFKC").matchAll(/(?<![A-Z0-9])([A-Z]{1,6}[-_]?\d{2,}[A-Z0-9]*(?:[-_]\d+[A-Z0-9]*)*)(?![A-Z0-9])/g)) {
+    const c = m[1]; if (c.length >= 4 && !/^(IMG|DSC|DSCN|SCAN|PAGE|PIC|V|VER|REV|WIN|COPY)[-_]?\d+$/.test(c)) out.add(c);
+  }
+  return [...out];
+}
+function fmClassify(r) {
+  const ra = fmRoot(r)?.area; const T = (r.name + " " + r.dir).toLowerCase(), X = (r.text || "").slice(0, 8000).toLowerCase(); let best = null;
+  for (const area of areaList()) {
+    if (ra && ra !== "自動" && area !== ra) continue;
+    for (const [cat, kws] of Object.entries(S.rules[area])) { let s = 0; for (const kw of kws) { const k = kw.toLowerCase(); s += countOf(T, k) * 3 + Math.min(countOf(X, k), 4); } if (!best || s > best.s) best = { area, cat, s }; }
+  }
+  if (ra && ra !== "自動") { r.area = ra; r.cat = best && best.s >= 2 ? best.cat : ""; }
+  else if (best && best.s >= 2) { r.area = best.area; r.cat = best.cat; } else { r.area = ""; r.cat = ""; }
+}
+async function fmLoad() {
+  if (FM.loaded) return; FM.loaded = true; await FMDB.open();
+  FM.roots = await FMDB.all("roots"); for (const r of await FMDB.all("files")) FM.files.set(r.key, r);
+  fmAnalyze();
+}
+async function fmPerm(root, ask) {
+  const h = root.handle; if (!h) return false; if (!h.queryPermission) return true; const o = { mode: "readwrite" };
+  if (await h.queryPermission(o) === "granted") return true;
+  return ask ? (await h.requestPermission(o)) === "granted" : false;
+}
+async function fmFile(r) { const h = FM.h.get(r.key); if (!h) return null; return h.fh ? h.fh.getFile() : h.file; }
+async function fmHash(f) {
+  const buf = f.size <= FM_FULL ? await f.arrayBuffer() : await new Blob([f.slice(0, 4 << 20), f.slice(f.size / 2 | 0, (f.size / 2 | 0) + (4 << 20)), f.slice(f.size - (4 << 20))]).arrayBuffer();
+  let hex;
+  if (crypto.subtle) hex = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+  else { const u = new Uint8Array(buf); let a = 0x811c9dc5, b = 0x01000193 ^ u.length; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 16777619); b = Math.imul(b ^ u[i], 2246822519) ^ (b >>> 13); } hex = (a >>> 0).toString(16) + (b >>> 0).toString(16); }
+  return hex + (f.size > FM_FULL ? "~" : "");
+}
+async function fmSameBytes(a, b) {
+  if (a.size !== b.size) return false; const C = 8 << 20;
+  for (let i = 0; i < a.size; i += C) { const [x, y] = await Promise.all([a.slice(i, i + C).arrayBuffer(), b.slice(i, i + C).arrayBuffer()]); const u = new Uint8Array(x), v = new Uint8Array(y); for (let j = 0; j < u.length; j++) if (u[j] !== v[j]) return false; }
+  return true;
+}
+function fmUpsert(root, path, file, hd, idx) {
+  const key = root.id + "/" + path, old = FM.files.get(key), name = path.split("/").pop(), p = fmParse(name);
+  const keep = old && old.size === file.size && old.mtime === file.lastModified;
+  const saved = idx?.files?.[path];
+  const r = keep ? old : { key, root: root.id, path, name, size: file.size, mtime: file.lastModified, hash: null, text: null,
+    utags: old?.utags || saved?.tags || [], links: old?.links || (saved?.links || []).map(x => root.id + "/" + x), memo: old?.memo || saved?.memo || "" };
+  Object.assign(r, { base: p.base, ext: p.ext, creo: p.creo, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", temp: FM_TEMP.test(name), codes: fmCodes(p.base) });
+  FM.files.set(key, r); FM.h.set(key, hd); FM.vec.delete(key); return r;
+}
+async function fmScan(root, roFiles) {
+  if (FM.busy) return; FM.busy = true; const prog = t => { const p = $("#fmProg"); if (p) p.textContent = t; }; const tick = () => new Promise(r => setTimeout(r));
+  const seen = new Set(); let n = 0; const t0 = Date.now();
+  try {
+    if (roFiles) {
+      for (const f of roFiles) { const path = f.webkitRelativePath.split("/").slice(1).join("/") || f.name; if (path.split("/").some((s, i, a) => i < a.length - 1 && FM_SKIP_DIR.test(s))) continue; seen.add(fmUpsert(root, path, f, { file: f }).key); if (++n % 200 === 0) { prog(`掃描中… ${n} 個檔案`); await tick(); } }
+    } else {
+      let idx = null; try { idx = JSON.parse(await (await (await root.handle.getFileHandle(FM_INDEX)).getFile()).text()); } catch {}
+      const walk = async (dir, pre) => {
+        for await (const [name, h] of dir.entries()) {
+          if (h.kind === "directory") { if (!FM_SKIP_DIR.test(name)) await walk(h, pre + name + "/"); continue; }
+          if (!pre && name === FM_INDEX) continue;
+          seen.add(fmUpsert(root, pre + name, await h.getFile(), { dir, fh: h }, idx).key);
+          if (++n % 100 === 0) { prog(`掃描中… ${n} 個檔案`); await tick(); }
+        }
+      };
+      await walk(root.handle, "");
+    }
+    const gone = [...FM.files.values()].filter(r => r.root === root.id && !seen.has(r.key)).map(r => r.key);
+    gone.forEach(k => { FM.files.delete(k); FM.h.delete(k); }); await FMDB.del("files", gone);
+    // 內容比對：大小相同的才算雜湊（大檔先抽樣，再逐位元組確認）
+    const all = [...FM.files.values()];
+    const need = [...fmGroup(all.filter(r => r.size > 0 && !r.temp), r => r.size).values()].filter(g => g.length > 1);
+    let hn = 0; const hTotal = need.reduce((s, g) => s + g.filter(r => !r.hash).length, 0);
+    for (const g of need) {
+      for (const r of g) if (!r.hash) { const f = await fmFile(r); if (!f) continue; r.hash = await fmHash(f); if (++hn % 20 === 0) { prog(`比對內容… ${hn}/${hTotal}`); await tick(); } }
+      if (g[0].size > FM_FULL) for (const hg of fmGroup(g.filter(r => r.hash && !r.hash.includes(":")), r => r.hash).values()) {
+        if (hg.length < 2) continue; const fa = await fmFile(hg[0]);
+        for (const r of hg.slice(1)) { const fb = await fmFile(r); if (!fa || !fb || !(await fmSameBytes(fa, fb))) r.hash += ":" + r.key; }
+      }
+    }
+    // 讀取文件內文（可搜尋、找相關檔案）
+    if (FM.readText) {
+      const todo = all.filter(r => r.root === root.id && r.text === null && !r.temp && FM_TEXT.has(r.ext) && r.size < 15 << 20); let i = 0;
+      for (const r of todo) {
+        prog(`讀取內文… ${++i}/${todo.length}：${r.name}`);
+        try { const f = await fmFile(r); const out = await extractFile(r.name, () => f.arrayBuffer(), r.mtime, { onlyAI: false }); r.text = out.map(x => x.content || "").join("\n\n").slice(0, FM_TEXT_MAX); } catch { r.text = ""; }
+        if (i % 5 === 0) await tick();
+      }
+    }
+    all.filter(r => r.root === root.id).forEach(fmClassify);
+    root.count = seen.size; root.scanned = Date.now(); root.ro = !!roFiles;
+    await FMDB.put("roots", [root]); await FMDB.put("files", all.filter(r => r.root === root.id || r.hash));
+    fmAnalyze();
+    prog(`✅ 「${root.name}」掃描完成：${seen.size} 個檔案，${((Date.now() - t0) / 1000).toFixed(1)} 秒`);
+  } catch (e) { prog("⚠️ 掃描失敗：" + e.message); }
+  FM.busy = false;
+}
+/** 判斷狀態：內容完全相同＝重複、同資料夾同名不同版＝舊版、暫存檔；並算出相關檔案數 */
+function fmAnalyze() {
+  const list = [...FM.files.values()]; list.forEach(r => { r.st = r.temp ? "temp" : ""; r.keep = null; r.same = false; r.rel = 0; });
+  const A = { dup: [], old: [], temp: list.filter(r => r.temp), same: [] };
+  const newest = (a, b) => b.mtime - a.mtime || a.path.length - b.path.length;
+  for (const g of fmGroup(list.filter(r => !r.temp && r.hash && r.size > 0), r => r.size + ":" + r.hash).values()) {
+    // 內容完全相同：優先保留沒有「(2)、- 複製」的原名，再依最新
+    if (g.length < 2) continue; const messy = r => fmNorm(r.base) !== r.base.toLowerCase().normalize("NFKC").trim() ? 1 : 0;
+    g.sort((a, b) => messy(a) - messy(b) || newest(a, b)); const k = g[0]; k.st = "latest";
+    g.slice(1).forEach(r => { r.st = "dup"; r.keep = k.key; }); A.dup.push({ keep: k, others: g.slice(1) });
+  }
+  const live = list.filter(r => !r.temp && r.st !== "dup");
+  for (const g of fmGroup(live, r => fmFam(r.ext) + "|" + fmNorm(r.base)).values()) {
+    if (g.length < 2) continue;
+    const subs = FM.cross ? [g] : [...fmGroup(g, r => r.root + "|" + r.dir).values()];
+    if (!FM.cross && subs.length > 1) { g.forEach(r => r.same = true); A.same.push(g); }
+    for (const s of subs) {
+      if (s.length < 2) continue; s.sort((a, b) => (b.creo - a.creo) || newest(a, b)); const k = s[0]; k.st = "latest";
+      s.slice(1).forEach(r => { r.st = "old"; r.keep = k.key; }); A.old.push({ keep: k, others: s.slice(1) });
+    }
+  }
+  // 相關檔案數（同名不同格式、同料號）
+  const stem = fmGroup(list.filter(r => !r.temp), r => fmNorm(r.base)), code = new Map();
+  list.forEach(r => !r.temp && r.codes.forEach(c => { if (!code.has(c)) code.set(c, new Set()); code.get(c).add(r.key); }));
+  for (const r of list) {
+    if (r.temp) continue; const s = new Set();
+    (stem.get(fmNorm(r.base)) || []).forEach(o => { if (fmFam(o.ext) !== fmFam(r.ext)) s.add(o.key); });
+    r.codes.forEach(c => code.get(c)?.forEach(k => s.add(k))); (r.links || []).forEach(k => s.add(k)); s.delete(r.key); r.rel = s.size;
+  }
+  FM.A = A; return A;
+}
+const fmVec = r => { let v = FM.vec.get(r.key); if (!v) { v = vecText(r.base + " " + r.base + " " + (r.text || "")); FM.vec.set(r.key, v); } return v; };
+function fmRelated(r) {
+  const out = new Map(); const add = (k, why) => { if (k === r.key) return; const o = FM.files.get(k); if (!o) return; const e = out.get(k) || { o, why: [] }; if (!e.why.includes(why)) e.why.push(why); out.set(k, e); };
+  const nm = fmNorm(r.base), RT = (r.text || "").toUpperCase(), v = r.text?.length > 50 ? fmVec(r) : null;
+  for (const o of FM.files.values()) {
+    if (o.key === r.key || o.temp) continue;
+    if (o.hash && o.hash === r.hash && o.size === r.size) add(o.key, "內容完全相同");
+    if (fmNorm(o.base) === nm) add(o.key, fmFam(o.ext) !== fmFam(r.ext) ? "同名不同格式" : o.root === r.root && o.dir === r.dir ? "同檔其他版本" : "同名（不同資料夾）");
+    const OT = o.text ? o.text.toUpperCase() : "";
+    for (const c of r.codes) { if (o.codes.includes(c)) add(o.key, "同料號 " + c); else if (OT.includes(c)) add(o.key, "內文提到 " + c); }
+    if (RT) for (const c of o.codes) if (!r.codes.includes(c) && RT.includes(c)) add(o.key, "本檔內文提到 " + c);
+    const on = fmNorm(o.base).toUpperCase(); if (on !== nm.toUpperCase() && on.length >= 3 && /[^\x00-\x7f]|[a-z].*\d|\d.*[a-z]/i.test(on)) { if (RT.includes(on)) add(o.key, "本檔內文提到「" + o.base + "」"); }
+    if (OT && nm.length >= 3 && fmNorm(o.base) !== nm && /[^\x00-\x7f]|[a-z].*\d|\d.*[a-z]/i.test(nm) && OT.includes(nm.toUpperCase())) add(o.key, "內文提到本檔名");
+    if (v && o.text?.length > 50) { const s = cosine(v, fmVec(o)); if (s > 0.35) add(o.key, `內容相似 ${Math.round(s * 100)}%`); }
+  }
+  (r.links || []).forEach(k => add(k, "手動連結")); for (const o of FM.files.values()) if (o.links?.includes(r.key)) add(o.key, "手動連結");
+  return [...out.values()].sort((a, b) => b.why.length - a.why.length || b.o.mtime - a.o.mtime).slice(0, 60);
+}
+function fmChips(r) {
+  const [k, ic] = fmKind(r), st = FM_ST[r.st];
+  return `<span class="chip">${ic} ${esc(k)}${r.creo ? " 版" + r.creo : ""}</span>` + (st && (r.st !== "latest" || r.keep === null) ? `<span class="chip ${st[2]}">${st[0]} ${st[1]}</span>` : "") +
+    (r.same ? `<span class="chip st-old">⚠️ 同名</span>` : "") + (r.area ? `<span class="chip a-${esc(r.area)}">${esc(r.area)}${r.cat ? "/" + esc(r.cat) : ""}</span>` : "") +
+    (r.rel ? `<span class="chip">🔗 ${r.rel}</span>` : "") + r.codes.slice(0, 3).map(c => `<span class="chip">🔖 ${esc(c)}</span>`).join("") + (r.utags || []).map(t => `<span class="chip on">#${esc(t)}</span>`).join("");
+}
+const fmItem = r => `<a class="item${["old", "dup", "temp"].includes(r.st) ? " old" : ""}" href="javascript:void 0" data-fk="${esc(r.key)}"><div class="t">${fmKind(r)[1]} ${esc(r.name)}</div><div>${fmChips(r)}</div><div class="muted">📁 ${esc(fmWhere(r))}・${fmSz(r.size)}・${fmDate(r.mtime)}</div></a>`;
+
+async function vFiles() {
+  setTitle("電腦檔案管理"); navOn(""); view.innerHTML = `<div class="empty">載入中…</div>`;
+  await fmLoad(); if (!location.hash.startsWith("#/files")) return;
+  const can = "showDirectoryPicker" in window;
+  view.innerHTML = `
+    <div class="card"><h2>🗂️ 電腦檔案管理（單機）</h2>
+      <div class="muted">選電腦裡的資料夾（例如 D:\\工作、D:\\道場），自動找出<b>內容相同</b>、<b>同檔舊版</b>（含 Creo .prt.N）、<b>暫存檔</b>，一鍵清理只留最新；並把同名不同格式（3D/2D/PDF/BOM）、同料號、內文提到、內容相似的檔案<b>互相連結</b>、加上標示，方便搜尋。檔案不會上傳。</div>
+      ${can ? "" : `<div class="muted" style="margin-top:6px">⚠️ 這個瀏覽器不能直接管理資料夾（手機都不支援）。要刪除／搬移請在 Windows 用 <b>Edge 或 Chrome</b> 開啟（單機版亦可）。這裡仍可「唯讀掃描」找出重複與舊版、匯出清單。</div>`}
+      <div id="fmRoots"></div>
+      <div class="row" style="margin-top:8px">${can ? `<button class="btn pri sm" id="fmAdd">＋ 加入資料夾</button>` : ""}<label class="btn sm">📂 唯讀掃描<input type="file" id="fmRO" webkitdirectory multiple hidden></label></div>
+      <div class="row muted" style="margin-top:6px;gap:12px"><label><input type="checkbox" id="fmText" ${FM.readText ? "checked" : ""}> 讀取文件內文（可搜內容、找相關，較慢）</label><label><input type="checkbox" id="fmCross" ${FM.cross ? "checked" : ""}> 不同資料夾的同名檔也當舊版</label></div>
+      <div class="muted" id="fmProg" style="margin-top:4px"></div>
+    </div>
+    <div class="card" id="fmClean"></div>
+    <div class="card"><h2>🔍 搜尋檔案</h2>
+      <input type="search" id="fmQ" placeholder="檔名、料號、#標籤、內文…（空白分隔＝同時符合）" value="${esc(FM.q)}">
+      <div class="chips" id="fmFs"></div><div class="chips" id="fmFk"></div>
+      <div class="row muted" style="justify-content:space-between"><span id="fmCount"></span><span class="row" style="gap:6px"><button class="btn sm" id="fmTagAll">🏷️ 結果全部加標籤</button><button class="btn sm" id="fmCsv">⬇️ 匯出清單（Excel）</button><select id="fmSort" style="width:auto;padding:4px 8px">${[["mtime", "最新修改"], ["name", "檔名"], ["size", "檔案大小"], ["path", "資料夾"]].map(([v, t]) => `<option value="${v}" ${FM.sort === v ? "selected" : ""}>${t}</option>`).join("")}</select></span></div>
+      <div id="fmList"></div>
+    </div>`;
+  fmRenderAll();
+  $("#fmAdd")?.addEventListener("click", async () => {
+    let h; try { h = await showDirectoryPicker({ mode: "readwrite", id: "fm" }); } catch { return; }
+    for (const r of FM.roots) if (r.handle && await r.handle.isSameEntry?.(h)) { toast("這個資料夾已經加入，重新掃描中"); await fmScan(r); fmRenderAll(); return; }
+    const root = { id: "r" + uid(), name: h.name || "資料夾", handle: h, area: "自動", count: 0, scanned: 0 }; FM.roots.push(root); await fmScan(root); fmRenderAll();
+  });
+  $("#fmRO").addEventListener("change", async e => {
+    const fs = [...e.target.files]; if (!fs.length) return; const name = fs[0].webkitRelativePath.split("/")[0] || "資料夾";
+    let root = FM.roots.find(r => r.ro && r.name === name); if (!root) { root = { id: "ro" + uid(), name, handle: null, area: "自動", count: 0, scanned: 0 }; FM.roots.push(root); }
+    await fmScan(root, fs); fmRenderAll();
+  });
+  $("#fmText").onchange = e => { FM.readText = e.target.checked; localStorage.setItem("fm:text", FM.readText ? "1" : "0"); };
+  $("#fmCross").onchange = e => { FM.cross = e.target.checked; localStorage.setItem("fm:cross", FM.cross ? "1" : ""); fmAnalyze(); fmRenderAll(); };
+  let qt; $("#fmQ").oninput = e => { clearTimeout(qt); qt = setTimeout(() => { FM.q = e.target.value; FM.limit = 150; fmRenderList(); }, 200); };
+  $("#fmSort").onchange = e => { FM.sort = e.target.value; fmRenderList(); };
+  $("#fmCsv").onclick = () => fmCsv(fmFiltered());
+  $("#fmTagAll").onclick = async () => { const list = fmFiltered(); if (!list.length) return; const t = prompt(`替目前 ${list.length} 個檔案加上標籤：`); if (!t?.trim()) return; const tag = t.trim().replace(/^#/, ""); list.forEach(r => { if (!r.utags.includes(tag)) r.utags.push(tag); }); await fmSaveMeta(list); fmRenderList(); toast(`已加上 #${tag}`); };
+  view.onclick = async e => {
+    const a = e.target.closest("[data-fk]"); if (a) { fmShow(a.dataset.fk); return; }
+    const b = e.target.closest("[data-fa]"); if (!b) return; const [act, id] = [b.dataset.fa, b.dataset.id]; const root = FM.roots.find(r => r.id === id);
+    if (act === "fs") { FM.fs = b.dataset.v; FM.limit = 150; fmRenderList(); }
+    else if (act === "fk") { FM.fk = FM.fk === b.dataset.v ? "" : b.dataset.v; FM.limit = 150; fmRenderList(); }
+    else if (act === "more") { FM.limit += 300; fmRenderList(); }
+    else if (act === "scan" && root) { if (root.ro) { $("#fmRO").click(); return; } if (!(await fmPerm(root, true))) { toast("沒有取得資料夾權限"); return; } await fmScan(root); fmRenderAll(); }
+    else if (act === "unroot" && root) { if (!confirm(`不再管理「${root.name}」？（只移除清單與標示，不會刪除電腦裡的檔案）`)) return; const ks = [...FM.files.values()].filter(r => r.root === id).map(r => r.key); ks.forEach(k => { FM.files.delete(k); FM.h.delete(k); }); await FMDB.del("files", ks); await FMDB.del("roots", [id]); FM.roots = FM.roots.filter(r => r !== root); fmAnalyze(); fmRenderAll(); }
+    else if (act === "clean") fmCleanPreview();
+  };
+  view.onchange = async e => { const s = e.target.closest("[data-farea]"); if (!s) return; const root = FM.roots.find(r => r.id === s.dataset.farea); root.area = s.value; await FMDB.put("roots", [root]); [...FM.files.values()].filter(r => r.root === root.id).forEach(fmClassify); await FMDB.put("files", [...FM.files.values()].filter(r => r.root === root.id)); fmRenderAll(); };
+  // 有授權的資料夾自動重新掃描（取得檔案控制，才能刪除／開啟）
+  for (const r of FM.roots) if (r.handle && !FM.busy && ![...FM.h.keys()].some(k => k.startsWith(r.id + "/")) && await fmPerm(r, false)) { await fmScan(r); fmRenderAll(); }
+}
+function fmRenderAll() { if (!$("#fmRoots")) return; fmRenderRoots(); fmRenderClean(); fmRenderList(); }
+function fmRenderRoots() {
+  $("#fmRoots").innerHTML = FM.roots.map(r => {
+    const live = [...FM.h.keys()].some(k => k.startsWith(r.id + "/"));
+    return `<div class="item"><div class="t">📁 ${esc(r.name)} ${r.ro ? `<span class="chip">唯讀</span>` : live ? `<span class="chip st-latest">已連接</span>` : `<span class="chip st-old">需重新授權</span>`}</div>
+      <div class="muted">${r.count || 0} 個檔案・上次掃描 ${r.scanned ? fmDate(r.scanned) : "—"}</div>
+      <div class="row" style="margin-top:4px"><button class="btn sm" data-fa="scan" data-id="${r.id}">${r.ro ? "重新選擇" : live ? "🔄 重新掃描" : "🔓 授權並掃描"}</button>
+      <select data-farea="${r.id}" style="width:auto;padding:3px 8px">${["自動", ...areaList()].map(a => `<option ${r.area === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select><span class="muted">區域</span>
+      <button class="btn sm" data-fa="unroot" data-id="${r.id}">移除</button></div></div>`;
+  }).join("") || `<div class="empty">還沒有資料夾，按「＋ 加入資料夾」開始</div>`;
+}
+function fmRenderClean() {
+  const A = FM.A || fmAnalyze(); const sum = a => a.reduce((s, r) => s + r.size, 0);
+  const dup = A.dup.flatMap(g => g.others), old = A.old.flatMap(g => g.others), tmp = A.temp;
+  const ck = localStorage.getItem("fm:ck") || "dup,old,temp";
+  $("#fmClean").innerHTML = `<h2>🧹 一鍵清理（保留最新）</h2>
+    <label class="row" style="gap:6px"><input type="checkbox" data-ck="dup" ${ck.includes("dup") ? "checked" : ""}> ♻️ 內容完全相同的重複檔 <b>${dup.length}</b> 個（${fmSz(sum(dup))}，${A.dup.length} 組）</label>
+    <label class="row" style="gap:6px"><input type="checkbox" data-ck="old" ${ck.includes("old") ? "checked" : ""}> 🕘 同檔舊版本 <b>${old.length}</b> 個（${fmSz(sum(old))}，${A.old.length} 組：(2)、複製、v1/v2、日期、Creo .prt.N）</label>
+    <label class="row" style="gap:6px"><input type="checkbox" data-ck="temp" ${ck.includes("temp") ? "checked" : ""}> 🗑️ 暫存／備份檔 <b>${tmp.length}</b> 個（${fmSz(sum(tmp))}：~$、.bak、.dwl、trail…）</label>
+    ${A.same.length ? `<div class="muted">⚠️ 另有 ${A.same.length} 組「不同資料夾的同名檔」只做標示、不會刪除（篩選「⚠️ 同名」查看）。</div>` : ""}
+    <div class="row" style="margin-top:8px"><select id="fmMode" style="width:auto;padding:4px 8px"><option value="trash" ${FM.mode === "trash" ? "selected" : ""}>移到「${FM_TRASH}」資料夾（可還原，建議）</option><option value="delete" ${FM.mode === "delete" ? "selected" : ""}>永久刪除（無法復原）</option></select>
+    <button class="btn pri sm" data-fa="clean" ${dup.length + old.length + tmp.length ? "" : "disabled"}>🧹 預覽並清理</button></div>`;
+  $("#fmMode").onchange = e => { FM.mode = e.target.value; localStorage.setItem("fm:mode", FM.mode); };
+  $$("#fmClean [data-ck]").forEach(c => c.onchange = () => localStorage.setItem("fm:ck", $$("#fmClean [data-ck]").filter(x => x.checked).map(x => x.dataset.ck).join(",")));
+}
+function fmFiltered() {
+  const terms = FM.q.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = [...FM.files.values()].filter(r => {
+    const f = FM.fs; if (f === "latest" && !(r.st === "latest" || (!r.st && !r.temp))) return false;
+    if (["old", "dup", "temp"].includes(f) && r.st !== f) return false; if (f === "same" && !r.same) return false; if (f === "rel" && !r.rel) return false; if (f === "untag" && r.utags.length) return false;
+    if (FM.fk && fmKind(r)[0] !== FM.fk && r.area !== FM.fk) return false;
+    if (!terms.length) return true;
+    const hay = (r.path + " " + r.codes.join(" ") + " " + r.utags.map(t => "#" + t).join(" ") + " " + r.area + " " + r.cat + " " + fmKind(r)[0] + " " + (r.memo || "") + " " + (r.text || "")).toLowerCase();
+    return terms.every(t => hay.includes(t));
+  });
+  const by = { mtime: (a, b) => b.mtime - a.mtime, name: (a, b) => a.name.localeCompare(b.name, "zh-Hant"), size: (a, b) => b.size - a.size, path: (a, b) => a.path.localeCompare(b.path, "zh-Hant") }[FM.sort];
+  return list.sort(by);
+}
+function fmRenderList() {
+  const all = [...FM.files.values()]; const cnt = f => all.filter(f).length;
+  const st = [["all", "全部", all.length], ["latest", "✅ 最新", cnt(r => r.st === "latest" || (!r.st && !r.temp))], ["old", "🕘 舊版", cnt(r => r.st === "old")], ["dup", "♻️ 重複", cnt(r => r.st === "dup")], ["temp", "🗑️ 暫存", cnt(r => r.temp)], ["same", "⚠️ 同名", cnt(r => r.same)], ["rel", "🔗 有關聯", cnt(r => r.rel)], ["untag", "未加標籤", cnt(r => !r.utags.length)]];
+  $("#fmFs").innerHTML = st.map(([v, t, n]) => `<a class="chip${FM.fs === v ? " on" : ""}" href="javascript:void 0" data-fa="fs" data-v="${v}">${t} ${n}</a>`).join("");
+  const kinds = [...fmGroup(all, r => fmKind(r)[0])].sort((a, b) => b[1].length - a[1].length).map(([k, g]) => [k, (FM_KINDS.find(x => x[0] === k) || [0, k === "暫存/備份" ? "🗑️" : "📦"])[1] + " " + k, g.length]);
+  const areas = [...fmGroup(all.filter(r => r.area), r => r.area)].map(([a, g]) => [a, a, g.length]);
+  $("#fmFk").innerHTML = [...areas, ...kinds].map(([v, t, n]) => `<a class="chip${FM.fk === v ? " on" : ""}" href="javascript:void 0" data-fa="fk" data-v="${esc(v)}">${esc(t)} ${n}</a>`).join("");
+  const list = fmFiltered(); $("#fmCount").textContent = `${list.length} 個檔案`;
+  $("#fmList").innerHTML = list.slice(0, FM.limit).map(fmItem).join("") + (list.length > FM.limit ? `<button class="btn sm" data-fa="more" style="margin-top:8px">顯示更多（還有 ${list.length - FM.limit} 個）</button>` : "") || `<div class="empty">${all.length ? "沒有符合的檔案" : "加入資料夾後，這裡會列出所有檔案"}</div>`;
+}
+/** 把標籤／連結／備註存回資料庫，並寫一份 _檔案索引.json 到資料夾（資料夾搬到別台電腦，標示也跟著走） */
+async function fmSaveMeta(list) {
+  await FMDB.put("files", list);
+  for (const root of FM.roots.filter(r => r.handle && list.some(x => x.root === r.id))) {
+    if (!(await fmPerm(root, false))) continue;
+    const files = {}; for (const r of FM.files.values()) if (r.root === root.id && (r.utags.length || r.links.length || r.memo)) files[r.path] = { tags: r.utags, links: r.links.filter(k => k.startsWith(root.id + "/")).map(k => k.slice(root.id.length + 1)), memo: r.memo };
+    try { const w = await (await root.handle.getFileHandle(FM_INDEX, { create: true })).createWritable(); await w.write(JSON.stringify({ app: "ai-file-manager", version: 1, updated: now(), files }, null, 1)); await w.close(); } catch (e) { console.warn("寫入索引失敗", e); }
+  }
+}
+async function fmShow(key) {
+  const r = FM.files.get(key); if (!r) return; const [k, ic] = fmKind(r); const keep = r.keep && FM.files.get(r.keep);
+  const grp = r.st === "latest" ? [...FM.files.values()].filter(o => o.keep === r.key) : [];
+  const rel = fmRelated(r); const live = FM.h.has(key), writable = !!FM.h.get(key)?.dir;
+  sheet(`<h2 style="margin:0 0 6px">${ic} ${esc(r.name)}</h2><div>${fmChips(r)}</div>
+    <div class="muted" style="margin:6px 0">📁 ${esc(fmWhere(r))}<br>${fmSz(r.size)}・修改 ${fmDate(r.mtime)}${r.hash ? "・指紋 " + r.hash.slice(0, 8) : ""}</div>
+    ${keep ? `<div class="card" style="margin:6px 0">${FM_ST[r.st][0]} 這是${r.st === "dup" ? "重複檔（內容與最新版完全相同）" : "舊版本"}，保留的最新版：<a href="javascript:void 0" data-fk="${esc(keep.key)}">${esc(keep.name)}</a> <span class="muted">${fmDate(keep.mtime)}・${esc(fmWhere(keep))}</span></div>` : ""}
+    ${grp.length ? `<div class="card" style="margin:6px 0">✅ 這是最新版，另有 ${grp.length} 個重複／舊版：${grp.map(o => `<a href="javascript:void 0" data-fk="${esc(o.key)}">${esc(o.name)}</a>`).join("、")}<div style="margin-top:6px"><button class="btn sm pri" data-x="cleangrp" ${writable ? "" : "disabled"}>只留這個，清掉其他 ${grp.length} 個</button></div></div>` : ""}
+    <div class="row" style="margin:6px 0"><input type="text" id="fmTag" placeholder="＋ 加標籤（Enter）" style="flex:1;min-width:140px">${r.utags.map(t => `<a class="chip on" href="javascript:void 0" data-x="untag" data-t="${esc(t)}">#${esc(t)} ✕</a>`).join("")}</div>
+    <input type="text" id="fmMemo" placeholder="📝 備註（例如：客戶確認版、供應商、單價…）" value="${esc(r.memo || "")}">
+    <div class="row" style="margin:8px 0"><button class="btn sm" data-x="open" ${live ? "" : "disabled"}>👁️ 開啟／預覽</button><button class="btn sm" data-x="path">📋 複製路徑</button><button class="btn sm" data-x="link">🔗 手動連結</button><button class="btn sm" data-x="tokb" ${live ? "" : "disabled"}>📚 加到知識庫</button><button class="btn sm danger" data-x="del" ${writable ? "" : "disabled"}>🗑️ 刪除</button></div>
+    <h3 style="margin:10px 0 4px">🔗 相關檔案（${rel.length}）</h3>
+    ${rel.map(({ o, why }) => `<a class="item${["old", "dup"].includes(o.st) ? " old" : ""}" href="javascript:void 0" data-fk="${esc(o.key)}"><div class="t">${fmKind(o)[1]} ${esc(o.name)}</div><div>${why.map(w => `<span class="chip on">${esc(w)}</span>`).join("")}${FM_ST[o.st] && o.st !== "latest" ? `<span class="chip ${FM_ST[o.st][2]}">${FM_ST[o.st][0]} ${FM_ST[o.st][1]}</span>` : ""}</div><div class="muted">${esc(fmWhere(o))}・${fmDate(o.mtime)}</div></a>`).join("") || `<div class="muted">沒有找到相關檔案，可用「🔗 手動連結」</div>`}
+    ${r.text ? `<details style="margin-top:8px"><summary class="muted">📄 內文摘錄</summary><div class="muted" style="white-space:pre-wrap;max-height:30vh;overflow:auto">${esc(r.text.slice(0, 3000))}</div></details>` : ""}`,
+  async t => {
+    const go = t.closest("[data-fk]"); if (go) { fmShow(go.dataset.fk); return; }
+    const x = t.closest("[data-x]")?.dataset.x; if (!x) return;
+    if (x === "untag") { r.utags = r.utags.filter(v => v !== t.closest("[data-x]").dataset.t); await fmSaveMeta([r]); fmShow(key); fmRenderList(); }
+    else if (x === "open") { const f = await fmFile(r); if (!f) return; if (/^(pdf|png|jpe?g|gif|webp|svg|bmp|txt|md|csv|html?|mp4|mp3)$/.test(r.ext)) { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); } else toast(`${k} 需用專用軟體開啟，請按「複製路徑」到檔案總管開啟`); }
+    else if (x === "path") { const p = fmWhere(r); try { await navigator.clipboard.writeText(p); toast("已複製：" + p); } catch { prompt("路徑", p); } }
+    else if (x === "link") fmLinkPicker(r);
+    else if (x === "tokb") await fmToKb(r);
+    else if (x === "del") { if (confirm(`${FM.mode === "trash" ? `把「${r.name}」移到「${FM_TRASH}」？` : `永久刪除「${r.name}」？無法復原！`}`)) { await fmClean([r], FM.mode); closeSheet(); } }
+    else if (x === "cleangrp") { if (confirm(`保留「${r.name}」，${FM.mode === "trash" ? `把其他 ${grp.length} 個移到「${FM_TRASH}」` : `永久刪除其他 ${grp.length} 個`}？`)) { await fmClean(grp, FM.mode); fmShow(key); } }
+  });
+  $("#fmTag").addEventListener("keydown", async e => { if (e.key !== "Enter" || !e.target.value.trim()) return; const tg = e.target.value.trim().replace(/^#/, ""); if (!r.utags.includes(tg)) r.utags.push(tg); await fmSaveMeta([r]); fmShow(key); fmRenderList(); setTimeout(() => $("#fmTag")?.focus()); });
+  $("#fmMemo").addEventListener("change", async e => { r.memo = e.target.value.trim(); await fmSaveMeta([r]); toast("備註已儲存"); });
+}
+function fmLinkPicker(r) {
+  sheet(`<h2 style="margin:0 0 6px">🔗 把「${esc(r.name)}」連結到…</h2><input type="search" id="fmLq" placeholder="輸入檔名、料號搜尋"><div id="fmLr"></div>`, async t => {
+    const a = t.closest("[data-lk]"); if (!a) return; const k = a.dataset.lk;
+    if (r.links.includes(k)) r.links = r.links.filter(x => x !== k); else r.links.push(k);
+    await fmSaveMeta([r]); fmAnalyze(); toast(r.links.includes(k) ? "已連結" : "已取消連結"); fmShow(r.key); fmRenderList();
+  });
+  const draw = q => { const ts = q.toLowerCase().split(/\s+/).filter(Boolean); $("#fmLr").innerHTML = [...FM.files.values()].filter(o => o.key !== r.key && !o.temp && ts.every(t => (o.path + " " + o.codes.join(" ")).toLowerCase().includes(t))).slice(0, 40).map(o => `<a class="item" href="javascript:void 0" data-lk="${esc(o.key)}"><div class="t">${r.links.includes(o.key) ? "✅" : fmKind(o)[1]} ${esc(o.name)}</div><div class="muted">${esc(fmWhere(o))}</div></a>`).join(""); };
+  $("#fmLq").oninput = e => draw(e.target.value); draw(""); $("#fmLq").focus();
+}
+async function fmToKb(r) {
+  const f = await fmFile(r); let text = r.text || "";
+  if (!text && FM_TEXT.has(r.ext)) { try { text = (await extractFile(r.name, () => f.arrayBuffer(), r.mtime, { onlyAI: false })).map(x => x.content).join("\n\n"); } catch {} }
+  const rel = fmRelated(r).slice(0, 15);
+  const content = `> [!info] 📁 電腦檔案\n> 位置：${fmWhere(r)}\n> 類型：${fmKind(r)[0]}・${fmSz(r.size)}・修改 ${fmDate(r.mtime)}${r.codes.length ? "\n> 料號：" + r.codes.join("、") : ""}${r.memo ? "\n> 備註：" + r.memo : ""}\n\n` +
+    (rel.length ? `## 🔗 相關檔案\n${rel.map(({ o, why }) => `- ${o.name}（${why.join("、")}）— ${fmWhere(o)}`).join("\n")}\n\n` : "") + (text ? "## 內容\n\n" + text : "");
+  const c = classify(r.base, text || r.path, null);
+  const n = { id: uid(), title: r.base, area: r.area || c.area, cat: r.area ? r.cat || c.cat : c.cat, tags: [...new Set([...r.utags, ...r.codes.slice(0, 3), ...c.tags])].slice(0, 8), source: "電腦檔案", kind: KIND_BY_EXT[r.ext] || "筆記", srcTime: new Date(r.mtime).toISOString(), path: fmWhere(r), content, created: now(), updated: now(), pinned: false, confirmed: false };
+  await saveNote(n); updateBadge(); closeSheet(); toast("已加到知識庫：" + n.area); location.hash = "#/note/" + n.id;
+}
+function fmCleanPreview() {
+  const A = FM.A, ck = $$("#fmClean [data-ck]").filter(x => x.checked).map(x => x.dataset.ck);
+  const groups = [...(ck.includes("dup") ? A.dup.map(g => ({ ...g, why: "♻️ 內容相同" })) : []), ...(ck.includes("old") ? A.old.map(g => ({ ...g, why: "🕘 舊版" })) : [])];
+  const tmp = ck.includes("temp") ? A.temp : [];
+  const n = groups.reduce((s, g) => s + g.others.length, 0) + tmp.length; if (!n) { toast("沒有勾選要清理的項目"); return; }
+  const ro = [...groups.flatMap(g => g.others), ...tmp].some(r => !FM.h.get(r.key)?.dir);
+  sheet(`<h2 style="margin:0 0 6px">🧹 確認清理 ${n} 個檔案</h2>
+    <div class="muted">✅＝保留（最新）；勾選的檔案將${FM.mode === "trash" ? `移到各資料夾的「${FM_TRASH}」（依原路徑存放，並附清理紀錄，可還原）` : "<b style='color:var(--danger)'>永久刪除，無法復原</b>"}。可取消勾選個別檔案。</div>
+    ${ro ? `<div class="muted" style="color:var(--danger)">⚠️ 部分檔案是唯讀掃描或尚未授權，無法處理；請用「＋加入資料夾」或「授權並掃描」。</div>` : ""}
+    <div style="max-height:50vh;overflow:auto;margin:8px 0">${groups.map(g => `<div class="item"><div class="t">✅ ${esc(g.keep.name)} <span class="chip">${g.why}</span></div><div class="muted">${esc(fmWhere(g.keep))}・${fmDate(g.keep.mtime)}</div>
+      ${g.others.map(o => `<label class="row muted" style="gap:6px;margin-left:12px"><input type="checkbox" data-del="${esc(o.key)}" checked> ${esc(o.name)}・${fmDate(o.mtime)}・${fmSz(o.size)}${o.dir !== g.keep.dir ? "・" + esc(fmWhere(o)) : ""}</label>`).join("")}</div>`).join("")}
+      ${tmp.length ? `<div class="item"><div class="t">🗑️ 暫存／備份檔</div>${tmp.map(o => `<label class="row muted" style="gap:6px;margin-left:12px"><input type="checkbox" data-del="${esc(o.key)}" checked> ${esc(fmWhere(o))}・${fmSz(o.size)}</label>`).join("")}</div>` : ""}</div>
+    <div class="row"><button class="btn pri" data-x="go">${FM.mode === "trash" ? "移到待刪資料夾" : "永久刪除"}</button><button class="btn" data-x="csv">⬇️ 匯出這份清單</button><button class="btn" data-x="no">取消</button></div>`,
+  async t => {
+    const x = t.closest("[data-x]")?.dataset.x; if (!x) return; if (x === "no") { closeSheet(); return; }
+    const items = $$("#sheet [data-del]").filter(c => c.checked).map(c => FM.files.get(c.dataset.del)).filter(Boolean);
+    if (x === "csv") { fmCsv(items); return; }
+    if (FM.mode === "delete" && !confirm(`永久刪除 ${items.length} 個檔案，無法復原。確定？`)) return;
+    t.disabled = true; t.textContent = "處理中…"; await fmClean(items, FM.mode); closeSheet();
+  });
+}
+async function fmTrashMove(rootH, r, h) {
+  let d = await rootH.getDirectoryHandle(FM_TRASH, { create: true });
+  for (const part of r.dir ? r.dir.split("/") : []) d = await d.getDirectoryHandle(part, { create: true });
+  let name = r.name, i = 1; const dot = r.name.lastIndexOf(".");
+  while (await d.getFileHandle(name).then(() => true, () => false)) name = dot > 0 ? `${r.name.slice(0, dot)} (${++i})${r.name.slice(dot)}` : `${r.name} (${++i})`;
+  if (h.fh.move) { try { await h.fh.move(d, name); return name; } catch {} }
+  const f = await h.fh.getFile(), w = await (await d.getFileHandle(name, { create: true })).createWritable(); await w.write(f); await w.close();
+  await h.dir.removeEntry(r.name); return name;
+}
+async function fmClean(items, mode) {
+  let ok = 0; const fail = [], done = [];
+  for (const [rid, rs] of fmGroup(items, r => r.root)) {
+    const root = FM.roots.find(x => x.id === rid);
+    if (!root?.handle || !(await fmPerm(root, true))) { rs.forEach(r => fail.push(`${r.name}：沒有寫入權限（唯讀掃描或未授權）`)); continue; }
+    const log = [];
+    for (const r of rs) {
+      const h = FM.h.get(r.key);
+      try {
+        if (!h?.dir) throw new Error("請先重新掃描");
+        const keep = r.keep && FM.files.get(r.keep);
+        const moved = mode === "trash" ? await fmTrashMove(root.handle, r, h) : (await h.dir.removeEntry(r.name), "");
+        log.push([fmDate(Date.now()), mode === "trash" ? "移到待刪" : "永久刪除", r.path, moved ? FM_TRASH + "/" + (r.dir ? r.dir + "/" : "") + moved : "", FM_ST[r.st]?.[1] || "", keep ? keep.path : "", fmDate(r.mtime), r.size]);
+        FM.files.delete(r.key); FM.h.delete(r.key); done.push(r.key); ok++;
+      } catch (e) { fail.push(`${r.name}：${e.message}`); }
+    }
+    if (log.length && mode === "trash") try {
+      const d = await root.handle.getDirectoryHandle(FM_TRASH, { create: true }); const nm = `清理紀錄-${today()}-${Date.now().toString(36)}.csv`;
+      const w = await (await d.getFileHandle(nm, { create: true })).createWritable();
+      await w.write("\ufeff" + [["時間", "動作", "原位置", "現在位置", "原因", "保留的最新檔", "檔案日期", "大小"], ...log].map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n")); await w.close();
+    } catch {}
+    root.count = [...FM.files.values()].filter(r => r.root === rid).length; await FMDB.put("roots", [root]);
+  }
+  await FMDB.del("files", done); fmAnalyze(); fmRenderAll();
+  toast(`已${mode === "trash" ? "移到待刪資料夾" : "刪除"} ${ok} 個檔案${fail.length ? `，${fail.length} 個失敗` : ""}`);
+  if (fail.length) alert("以下檔案未處理：\n" + fail.slice(0, 30).join("\n"));
+  return { ok, fail };
+}
+function fmCsv(list) {
+  const rows = [["狀態", "檔名", "位置", "類型", "大小(KB)", "修改日期", "區域", "分類", "料號", "標籤", "備註", "保留的最新檔", "相關檔案數"],
+    ...list.map(r => [r.temp ? "暫存" : FM_ST[r.st]?.[1] || "", r.name, fmWhere(r), fmKind(r)[0], Math.round(r.size / 1024), fmDate(r.mtime), r.area, r.cat, r.codes.join(" "), r.utags.join(" "), r.memo || "", r.keep ? fmWhere(FM.files.get(r.keep) || { root: "", path: "" }) : "", r.rel])];
+  download(`檔案清單-${today()}.csv`, new Blob(["\ufeff" + rows.map(row => row.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n")], { type: "text/csv" }));
+}
+
 function route() {
   if (graphStop) { graphStop(); graphStop = null; }
   view.onclick = null; closeSheet();
@@ -1604,6 +2032,7 @@ function route() {
     case "settings": vSettings(); break;
     case "import": vImport(); break;
     case "ask": vAsk(a); break;
+    case "files": vFiles(); break;
     default: vHome();
   }
   window.scrollTo(0, 0);
