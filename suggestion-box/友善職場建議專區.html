@@ -1,364 +1,748 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
 <title>友善職場 - 建議/反映專區</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0d1520);--card:light-dark(#fff,#16212f);--ink:light-dark(#14202e,#e6edf5);--mute:light-dark(#5b6b7c,#9fb0c2);--line:light-dark(#d9e1ea,#2a3747);--head:light-dark(#eef2f7,#1d2a3a);--pri:#1f5fae;--pri2:light-dark(#e3ecf8,#1c3352);--warn:#d99a1b;--del:#d6403a;--ok:#2f8a4f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body,input,textarea,select,button,table{font-size:15px}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",system-ui,sans-serif;line-height:1.55;overflow-x:clip}
-.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-bottom:2px solid var(--line);padding-bottom:12px}
-h1{font-size:15px;font-weight:700;margin:0 auto 0 0;order:2}
-h1 b{font-size:28px;display:block;line-height:1.15}
-.tabs{display:flex;gap:8px;order:1}
-.tab{border:0;border-radius:8px;padding:10px 18px;background:var(--pri2);color:var(--ink);font-weight:700;cursor:pointer;min-height:44px}
-.tab[aria-selected=true]{background:var(--pri);color:#fff}
-.status{order:3;color:var(--mute)}
-.status.bad{color:var(--del)}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
-h2{font-size:15px;font-weight:700;margin:0 0 12px}
-.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end}
-label{display:grid;gap:4px;font-weight:500}
-input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-family:inherit}
-textarea{resize:vertical;min-height:44px}
-input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-.btn{border:0;border-radius:6px;padding:8px 14px;color:#fff;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit;white-space:nowrap}
-.b-pri{background:var(--pri)}.b-warn{background:var(--warn)}.b-del{background:var(--del)}.b-ok{background:var(--ok)}.b-gray{background:#7b8794}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.tools input,.tools select{width:auto;flex:1 1 160px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
-th{background:var(--head);font-weight:700;white-space:nowrap}
-td.txt{white-space:pre-wrap;overflow-wrap:anywhere;min-width:12em}
-td.no{font-weight:700;white-space:nowrap}td.d{white-space:nowrap}
-td.act{white-space:nowrap}td.act .btn{margin:2px}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--pri2);white-space:nowrap}
-.tag.closed{background:var(--ok);color:#fff}
-.empty{color:var(--mute);text-align:center;padding:24px}
-.login{display:flex;flex-wrap:wrap;gap:10px;align-items:end;max-width:460px}
-.login label{flex:1}
-.err{color:var(--del);min-height:1.5em;margin:6px 0 0}
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:18px;width:min(640px,94vw)}
-dialog::backdrop{background:#0008}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.grid2 .full{grid-column:1/-1}
-.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.note{color:var(--mute);margin:8px 0 0}
-[hidden]{display:none!important}
-@media(max-width:760px){.form{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}h1 b{font-size:22px}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;min-width:0}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+  * {
+    box-sizing: border-box;
+    font-size: 15px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 20px;
+    background-color: #f4f6f9;
+    color: #333333;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  h1 {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #1a365d;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+  .btn-tab {
+    padding: 8px 18px;
+    border: none;
+    background-color: #e2e8f0;
+    color: #4a5568;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .btn-tab.active {
+    background-color: #2b6cb0;
+    color: #ffffff;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 18px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+  }
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 12px;
+  }
+  .form-group {
+    flex: 1;
+    min-width: 220px;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e0;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 70px;
+  }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .btn-primary { background-color: #2b6cb0; }
+  .btn-success { background-color: #38a169; }
+  .btn-warning { background-color: #d69e2e; }
+  .btn-danger { background-color: #e53e3e; }
+  .btn-secondary { background-color: #718096; }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    border: 1px solid #e2e8f0;
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background-color: #edf2f7;
+    font-weight: bold;
+    color: #2d3748;
+  }
+  tr:nth-child(even) {
+    background-color: #f7fafc;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  .badge-open { background-color: #feebc8; color: #7b341e; }
+  .badge-closed { background-color: #c6f6d5; color: #22543d; }
+  
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  .modal-content {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    max-width: 650px;
+    width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .status-line { text-align: center; margin: -12px 0 16px; color: #718096; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .link-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabEmp" aria-selected="true">員工提案專區</button>
-    <button class="tab" role="tab" id="tabAdm" aria-selected="false">責任單位回覆專區 (管理員)</button>
-  </div>
-  <h1><b>友善職場 - 建議/反映專區</b></h1>
-  <span class="status" id="status">讀取資料中…</span>
-</header>
 
-<!-- 連結共用資料檔 -->
-<section id="linkBar" hidden>
-  <h2>連結共用資料檔</h2>
-  <p>本頁資料存在共用資料夾中的資料檔（例如 <b>\\檔案伺服器\共用\建議專區資料.json</b>）。每台電腦第一次使用時請按「開啟共用資料檔」選取該檔；之後開啟本頁只需按「繼續使用上次的資料檔」並允許存取。</p>
-  <div class="tools">
-    <button class="btn b-pri" id="btnRe" type="button">繼續使用上次的資料檔</button>
-    <button class="btn b-pri" id="btnOpen" type="button">開啟共用資料檔</button>
-    <button class="btn b-gray" id="btnNew" type="button">建立新資料檔（管理員第一次設定）</button>
-  </div>
-  <p class="err" id="linkErr"></p>
-</section>
-<div id="app" hidden>
+<div class="container">
+  <h1>友善職場 - 建議/反映專區</h1>
+  <div class="status-line" id="status-line">讀取中…</div>
 
-<!-- 員工提案專區 -->
-<div id="paneEmp">
-  <section>
-    <h2>我要提出建議 / 反映</h2>
-    <form class="form" id="fNew">
-      <label>提案者姓名 / 工號<input id="nName" maxlength="40" placeholder="請輸入姓名或工號" required></label>
-      <label>建議 / 反映內容<textarea id="nText" rows="2" maxlength="2000" placeholder="請詳細說明您在職場、工作、管理、制度或福利方面的具體建議…" required></textarea></label>
-      <button class="btn b-pri" id="nSend" type="submit">送出提案</button>
-    </form>
-    <p class="err" id="nErr"></p>
-  </section>
-  <section>
-    <h2>提案進度一覽</h2>
-    <div class="tools"><input id="eSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容"></div>
-    <div class="scroll"><table class="stack">
-      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>責任單位回覆</th><th>操作</th></tr></thead>
-      <tbody id="eBody"></tbody>
-    </table></div>
-    <p class="note">已結案的提案不可再修改或刪除。</p>
-  </section>
-</div>
-
-<!-- 責任單位回覆專區 -->
-<div id="paneAdm" hidden>
-  <section id="admLogin">
-    <h2>管理員登入</h2>
-    <form class="login" id="fLogin">
-      <label>密碼<input id="pw" type="password" autocomplete="current-password"></label>
-      <button class="btn b-pri" type="submit">進入</button>
-    </form>
-    <p class="err" id="pwErr"></p>
-  </section>
-  <section id="admMain" hidden>
-    <h2>責任單位回覆管理</h2>
-    <div class="tools">
-      <input id="aSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容 / 回覆">
-      <select id="aCat"><option value="">全部類別</option></select>
-      <select id="aState"><option value="">全部狀態</option><option value="open">未結案</option><option value="closed">已結案</option></select>
-      <button class="btn b-gray" id="aCsv" type="button">匯出 Excel (CSV)</button>
-      <button class="btn b-gray" id="logout" type="button">登出</button>
+  <!-- 連結共用資料檔 -->
+  <div class="card" id="link-card" style="display:none;">
+    <h2 style="font-size:16px; margin-top:0;">🔗 連結共用資料檔</h2>
+    <div>資料存放在公司共用資料夾中的資料檔（例如 <strong>\\檔案伺服器\共用\建議專區\建議反映資料.json</strong>），所有同仁讀寫同一個檔案。<br>
+    每台電腦第一次使用請按「開啟共用資料檔」選取該檔；之後按「使用上次的資料檔」並允許存取即可。</div>
+    <div class="link-btns">
+      <button class="btn btn-primary" id="btn-last" style="display:none;" onclick="linkLastFile()">使用上次的資料檔</button>
+      <button class="btn btn-primary" onclick="openSharedFile()">開啟共用資料檔</button>
+      <button class="btn btn-secondary" onclick="createSharedFile()">建立新資料檔（管理員第一次設定）</button>
     </div>
-    <div class="scroll"><table class="stack">
-      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>類別</th><th>權責判定</th><th>責任單位回覆</th><th>回覆日</th><th>填入者</th><th>結案日期</th><th>操作</th></tr></thead>
-      <tbody id="aBody"></tbody>
-    </table></div>
-    <p class="note" id="aSum"></p>
-  </section>
-</div>
-</div>
-</div>
-<!-- 員工修改 -->
-<dialog id="dEmp">
-  <h2>修改建議 / 反映內容 <span id="deNo"></span></h2>
-  <label>建議 / 反映內容<textarea id="deText" rows="6" maxlength="2000"></textarea></label>
-  <p class="err" id="deErr"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="deSave" type="button">儲存</button></div>
-</dialog>
-
-<!-- 管理員修改 -->
-<dialog id="dAdm">
-  <h2>回覆 / 修改 <span id="daNo"></span></h2>
-  <div class="grid2">
-    <label class="full">建議 / 反映內容<textarea id="daText" rows="4" maxlength="2000"></textarea></label>
-    <label>類別<select id="daCat"></select></label>
-    <label>權責判定<select id="daJudge"></select></label>
-    <label class="full">責任單位回覆<textarea id="daReply" rows="4" maxlength="2000"></textarea></label>
-    <label>回覆日<input id="daRDate" type="date"></label>
-    <label>填入者<input id="daBy" maxlength="40"></label>
-    <label>結案日期<input id="daCDate" type="date"></label>
   </div>
-  <p class="err" id="daErr"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="daSave" type="button">儲存</button></div>
-</dialog>
 
-<!-- 確認 -->
-<dialog id="dAsk">
-  <p id="askMsg"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-del" id="askOk" type="button">確定</button></div>
-</dialog>
+  <div id="main-area" style="display:none;">
+
+  <div class="nav-tabs">
+    <button class="btn-tab active" id="tab-proposer" onclick="switchRole('proposer')">員工提案專區</button>
+    <button class="btn-tab" id="tab-responder" onclick="switchRole('responder')">責任單位回覆專區 (管理員)</button>
+  </div>
+
+  <!-- 提案者專區 -->
+  <div id="section-proposer">
+    <div class="card">
+      <h2 style="font-size:16px; margin-top:0;">📝 我要提出建議 / 反映</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>提案者姓名 / 工號</label>
+          <input type="text" id="prop-author" placeholder="請輸入姓名或工號">
+        </div>
+        <div class="form-group" style="flex: 2;">
+          <label>建議 / 反映內容</label>
+          <textarea id="prop-content" placeholder="請詳細說明您在職場、工作、管理、制度或福利方面的具體建議..."></textarea>
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <button class="btn btn-primary" onclick="submitProposal()">送出提案</button>
+      </div>
+    </div>
+
+    <h3>📋 提案進度一覽</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 80px;">NO</th>
+          <th style="width: 105px;">提案日期</th>
+          <th style="width: 100px;">提案者</th>
+          <th>建議 / 反映內容</th>
+          <th>責任單位回覆</th>
+          <th style="width: 140px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="proposer-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- 回覆者專區 -->
+  <div id="section-responder" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>🛠️ 案件回覆與維護管理清單</h3>
+      <div>
+        <button class="btn btn-secondary" id="btn-import" style="display:none;" onclick="importOldLocal()">匯入本機舊資料</button>
+        <button class="btn btn-success" onclick="exportCSV()">匯出 Excel (CSV)</button>
+        <button class="btn btn-secondary" onclick="logoutResponder()">登出回覆模式</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 75px;">NO</th>
+          <th style="width: 95px;">提案日</th>
+          <th style="width: 90px;">提案者</th>
+          <th>建議/反映內容</th>
+          <th style="width: 95px;">類別</th>
+          <th style="width: 100px;">權責判定</th>
+          <th>責任單位回覆</th>
+          <th style="width: 95px;">回覆日</th>
+          <th style="width: 80px;">填入者</th>
+          <th style="width: 95px;">結案日</th>
+          <th style="width: 150px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="responder-table-body"></tbody>
+    </table>
+  </div>
+  </div>
+</div>
+
+<!-- 提案者編輯 Modal -->
+<div class="modal-overlay" id="modal-proposer-edit">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">修改建議/反映內容</h3>
+    <input type="hidden" id="edit-prop-id">
+    <div class="form-group">
+      <label>建議 / 反映內容</label>
+      <textarea id="edit-prop-content" style="min-height: 120px;"></textarea>
+    </div>
+    <div style="text-align: right; margin-top: 15px;">
+      <button class="btn btn-secondary" onclick="closeModal('modal-proposer-edit')">取消</button>
+      <button class="btn btn-primary" onclick="saveProposerEdit()">儲存變更</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回覆者處理 Modal -->
+<div class="modal-overlay" id="modal-responder-edit">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">責任單位回覆與案件審理</h3>
+    <input type="hidden" id="resp-edit-id">
+    
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>建議 / 反映內容 (回覆者檢視/修正)</label>
+      <textarea id="resp-edit-content"></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>類別區分</label>
+        <select id="resp-edit-category">
+          <option value="職場類">職場類</option>
+          <option value="工作類">工作類</option>
+          <option value="管理類">管理類</option>
+          <option value="制度類">制度類</option>
+          <option value="福利類">福利類</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>權責判定</label>
+        <select id="resp-edit-responsibility">
+          <option value="部可改善">部可改善</option>
+          <option value="向上反映">向上反映</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>責任單位回覆</label>
+      <textarea id="resp-edit-reply" placeholder="請輸入改善處置說明或進度回覆..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>回覆日</label>
+        <input type="date" id="resp-edit-reply-date">
+      </div>
+      <div class="form-group">
+        <label>填入者</label>
+        <input type="text" id="resp-edit-replier" placeholder="填寫者姓名/主管">
+      </div>
+      <div class="form-group">
+        <label>結案日期</label>
+        <input type="date" id="resp-edit-close-date">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+      <button class="btn btn-success" onclick="quickCloseCase()">快速標記今日結案</button>
+      <div>
+        <button class="btn btn-secondary" onclick="closeModal('modal-responder-edit')">取消</button>
+        <button class="btn btn-primary" onclick="saveResponderEdit()">儲存回覆資料</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
-{
-/* ======== 設定 ======== */
-const PASS="123";              // 管理員密碼（可修改）
-const CATS=["職場類","工作類","管理類","制度類","福利類"];
-const JUDGES=["部可改善","向上反映"];
+  /* ===================== 設定 ===================== */
+  const ADMIN_PWD = '123';                     // 回覆者管理密碼（可修改）
+  const OLD_KEY = 'workplace_feedbacks_v1';    // 舊版單機資料（可匯入共用檔）
+  let isResponderAuth = false;
 
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const opts=(a,first)=>(first?`<option value="">${first}</option>`:"")+a.map(v=>`<option>${esc(v)}</option>`).join("");
+  /* ===================== 共用資料檔 =====================
+     資料存在共用資料夾中的 JSON 檔，所有電腦讀寫同一個檔案。
+     需使用 Microsoft Edge 或 Google Chrome。                     */
+  let cache = [];          // 目前畫面上的資料
+  let fileHandle = null;   // 共用資料檔
+  let lastModified = 0;
+  const FILE_TYPES = [{ description: '建議專區資料檔', accept: { 'application/json': ['.json'] } }];
 
-let rows=[], fh=null, lastMod=0, admin=false;
-try{admin=sessionStorage.getItem("sbAdmin")==="1"}catch(e){}
+  // 記住上次選的資料檔（存在本機瀏覽器，只記「哪個檔」，不存資料）
+  function idb() {
+    return new Promise((ok, no) => {
+      const r = indexedDB.open('workplace_feedbacks_file', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+  }
+  async function getSavedHandle() {
+    try {
+      const d = await idb();
+      return await new Promise(ok => { const q = d.transaction('h').objectStore('h').get('file'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+    } catch (e) { return null; }
+  }
+  async function saveHandle(h) {
+    try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').put(h, 'file'); } catch (e) {}
+  }
 
-$("aCat").innerHTML=opts(CATS,"全部類別");
-$("daCat").innerHTML=opts(CATS,"（未分類）");
-$("daJudge").innerHTML=opts(JUDGES,"（未判定）");
-function setStatus(t,bad){const s=$("status");s.textContent=t;s.classList.toggle("bad",!!bad)}
+  async function readFileData() {
+    const f = await fileHandle.getFile();
+    lastModified = f.lastModified;
+    const t = (await f.text()).trim();
+    if (!t) return [];
+    const j = JSON.parse(t);
+    return Array.isArray(j) ? j : (j.records || []);
+  }
+  async function writeFileData(list) {
+    const w = await fileHandle.createWritable();
+    await w.write(JSON.stringify({ app: '友善職場建議反映專區', savedAt: new Date().toISOString(), records: list }, null, 1));
+    await w.close();
+  }
 
-/* ======== 共用資料檔（File System Access API：Edge / Chrome） ======== */
-const supported="showOpenFilePicker" in window;
-const IDB={open(){return new Promise((ok,no)=>{const r=indexedDB.open("sbFile",1);r.onupgradeneeded=()=>r.result.createObjectStore("h");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
-  async get(){const d=await this.open();return new Promise(ok=>{const r=d.transaction("h").objectStore("h").get("file");r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})},
-  async set(h){const d=await this.open();return new Promise(ok=>{const t=d.transaction("h","readwrite");t.objectStore("h").put(h,"file");t.oncomplete=ok;t.onerror=ok})}};
-const TYPES=[{description:"建議專區資料檔",accept:{"application/json":[".json"]}}];
+  // 每次異動：重新讀取最新檔案 → 套用變更 → 寫回（避免蓋掉別台電腦剛存的資料）
+  let queue = Promise.resolve();
+  function mutate(fn) {
+    const job = queue.then(async () => {
+      if (!fileHandle) throw new Error('尚未連結共用資料檔');
+      const list = await readFileData();
+      const result = fn(list);
+      await writeFileData(list);
+      cache = list;
+      lastModified = (await fileHandle.getFile()).lastModified;
+      renderTables();
+      setStatus(`已連結：${fileHandle.name}（共 ${cache.length} 筆）`);
+      return result;
+    });
+    queue = job.catch(() => {});
+    return job.catch(err => { alert('存檔失敗：' + err.message); throw err; });
+  }
 
-async function readFile(){
-  const f=await fh.getFile();lastMod=f.lastModified;
-  const t=(await f.text()).trim();
-  if(!t)return [];
-  const j=JSON.parse(t);
-  return Array.isArray(j)?j:(j.rows||[]);
-}
-async function writeFile(list){
-  const w=await fh.createWritable();
-  await w.write(JSON.stringify({app:"友善職場建議專區",version:1,saved:new Date().toISOString(),rows:list},null,1));
-  await w.close();
-}
-/* 每次異動：先重新讀取最新內容 → 套用變更 → 寫回，避免蓋掉別人剛寫的資料 */
-let chain=Promise.resolve();
-function mutate(fn){
-  const job=chain.then(async()=>{
-    if(!fh)throw new Error("尚未連結共用資料檔");
-    const list=await readFile();
-    const out=fn(list);
-    await writeFile(list);
-    rows=list;render();
-    const f=await fh.getFile();lastMod=f.lastModified;
-    return out;
-  });
-  chain=job.catch(()=>{});
-  return job;
-}
-async function reload(force){
-  if(!fh)return;
-  try{
-    const f=await fh.getFile();
-    if(!force&&f.lastModified===lastMod)return;
-    rows=await readFile();render();
-    setStatus(`資料檔：${fh.name}（${rows.length} 筆，${new Date().toLocaleTimeString()} 更新）`);
-  }catch(e){setStatus("讀取資料檔失敗："+e.message,true);showLink(true)}
-}
-function showLink(on){$("linkBar").hidden=!on;$("app").hidden=on}
+  async function reloadFromFile(force) {
+    if (!fileHandle) return;
+    try {
+      const f = await fileHandle.getFile();
+      if (!force && f.lastModified === lastModified) return;
+      cache = await readFileData();
+      renderTables();
+      setStatus(`已連結：${fileHandle.name}（共 ${cache.length} 筆，${new Date().toLocaleTimeString()} 更新）`);
+    } catch (e) {
+      setStatus('讀取共用資料檔失敗：' + e.message, true);
+      showLinkCard(true);
+    }
+  }
 
-async function useHandle(h,ask){
-  let p=await h.queryPermission({mode:"readwrite"});
-  if(p!=="granted"&&ask)p=await h.requestPermission({mode:"readwrite"});
-  if(p!=="granted")return false;
-  fh=h;await IDB.set(h).catch(()=>{});
-  showLink(false);await reload(true);return true;
-}
-$("btnOpen").onclick=async()=>{
-  try{const [h]=await showOpenFilePicker({types:TYPES,multiple:false});await useHandle(h,true)}
-  catch(e){if(e.name!=="AbortError")$("linkErr").textContent="開啟失敗："+e.message}
-};
-$("btnNew").onclick=async()=>{
-  try{const h=await showSaveFilePicker({suggestedName:"建議專區資料.json",types:TYPES});
-    const w=await h.createWritable();await w.write(JSON.stringify({app:"友善職場建議專區",version:1,rows:[]}));await w.close();
-    await useHandle(h,true)}
-  catch(e){if(e.name!=="AbortError")$("linkErr").textContent="建立失敗："+e.message}
-};
-$("btnRe").onclick=async()=>{
-  const h=await IDB.get().catch(()=>null);
-  if(!h){$("linkErr").textContent="沒有記錄，請按「開啟共用資料檔」";return}
-  try{if(!await useHandle(h,true))$("linkErr").textContent="未取得權限"}catch(e){$("linkErr").textContent="無法開啟："+e.message}
-};
+  function setStatus(msg, bad) {
+    const s = document.getElementById('status-line');
+    s.textContent = msg;
+    s.style.color = bad ? '#e53e3e' : '#718096';
+  }
+  function showLinkCard(show) {
+    document.getElementById('link-card').style.display = show ? 'block' : 'none';
+    document.getElementById('main-area').style.display = show ? 'none' : 'block';
+    const old = loadOldLocal();
+    document.getElementById('btn-import').style.display = old.length ? 'inline-block' : 'none';
+  }
 
-/* NO 編碼：西曆年末 2 碼 + 2 碼流水號 */
-function nextNo(list){
-  const yy=String(new Date().getFullYear()).slice(-2);
-  const max=list.filter(r=>String(r.no).startsWith(yy)&&String(r.no).length===4).reduce((m,r)=>Math.max(m,+String(r.no).slice(2)),0);
-  if(max>=99)throw new Error("本年度流水號已達 99，請聯絡管理員");
-  return yy+String(max+1).padStart(2,"0");
-}
-function need(list,no){const r=list.find(x=>x.no===no);if(!r)throw new Error("找不到此提案（可能已被刪除）");return r}
+  async function useHandle(h, askPermission) {
+    let p = await h.queryPermission({ mode: 'readwrite' });
+    if (p !== 'granted' && askPermission) p = await h.requestPermission({ mode: 'readwrite' });
+    if (p !== 'granted') return false;
+    fileHandle = h;
+    await saveHandle(h);
+    showLinkCard(false);
+    await reloadFromFile(true);
+    return true;
+  }
 
-/* ======== 畫面 ======== */
-const byNo=(a,b)=>String(b.no).localeCompare(String(a.no));
-const hit=(r,q)=>!q||[r.no,r.name,r.text,r.reply,r.by].some(v=>String(v||"").toLowerCase().includes(q));
+  async function linkLastFile() {
+    const h = await getSavedHandle();
+    if (!h) { alert('沒有上次的記錄，請按「開啟共用資料檔」。'); return; }
+    try { if (!(await useHandle(h, true))) alert('未取得檔案存取權限。'); }
+    catch (e) { alert('無法開啟上次的資料檔：' + e.message + '\n請改按「開啟共用資料檔」重新選取。'); }
+  }
+  async function openSharedFile() {
+    try { const [h] = await window.showOpenFilePicker({ types: FILE_TYPES, multiple: false }); await useHandle(h, true); }
+    catch (e) { if (e.name !== 'AbortError') alert('開啟失敗：' + e.message); }
+  }
+  async function createSharedFile() {
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: '建議反映資料.json', types: FILE_TYPES });
+      const w = await h.createWritable();
+      await w.write(JSON.stringify({ app: '友善職場建議反映專區', records: [] }));
+      await w.close();
+      await useHandle(h, true);
+    } catch (e) { if (e.name !== 'AbortError') alert('建立失敗：' + e.message); }
+  }
 
-function render(){
-  const q=$("eSearch").value.trim().toLowerCase();
-  const er=rows.filter(r=>hit(r,q)).sort(byNo);
-  $("eBody").innerHTML=er.length?er.map(r=>`<tr>
-    <td class="no">${esc(r.no)}</td><td class="d">${esc(r.date)}</td><td>${esc(r.name)}</td>
-    <td class="txt">${esc(r.text)}</td>
-    <td class="txt">${esc(r.reply)}${r.cdate?`\n<span class="tag closed">已結案 ${esc(r.cdate)}</span>`:""}</td>
-    <td class="act"><button class="btn b-warn" data-eedit="${esc(r.no)}" ${r.cdate?"disabled":""}>修改</button><button class="btn b-del" data-edel="${esc(r.no)}" ${r.cdate?"disabled":""}>刪除</button></td></tr>`).join("")
-    :`<tr><td colspan="6" class="empty">目前沒有提案</td></tr>`;
+  // 舊版（存在本機瀏覽器）資料匯入共用檔
+  function loadOldLocal() {
+    try { return JSON.parse(localStorage.getItem(OLD_KEY) || '[]'); } catch (e) { return []; }
+  }
+  async function importOldLocal() {
+    const old = loadOldLocal();
+    if (!old.length) return;
+    if (!fileHandle) { alert('請先開啟或建立共用資料檔，再匯入。'); return; }
+    if (!confirm(`本機有 ${old.length} 筆舊資料，要匯入共用資料檔嗎？（NO 重複的會略過）`)) return;
+    const n = await mutate(list => {
+      let added = 0;
+      old.forEach(r => { if (!list.some(x => x.no === r.no)) { list.push(r); added++; } });
+      list.sort((a, b) => String(b.no).localeCompare(String(a.no)));
+      return added;
+    });
+    alert(`已匯入 ${n} 筆。`);
+  }
 
-  $("admLogin").hidden=admin;$("admMain").hidden=!admin;
-  if(!admin)return;
-  const aq=$("aSearch").value.trim().toLowerCase(),ac=$("aCat").value,as=$("aState").value;
-  const ar=rows.filter(r=>hit(r,aq)&&(!ac||r.cat===ac)&&(!as||(as==="closed")===!!r.cdate)).sort(byNo);
-  $("aBody").innerHTML=ar.length?ar.map(r=>`<tr>
-    <td class="no">${esc(r.no)}</td><td class="d">${esc(r.date)}</td><td>${esc(r.name)}</td>
-    <td class="txt">${esc(r.text)}</td>
-    <td>${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}</td>
-    <td>${esc(r.judge)}</td>
-    <td class="txt">${esc(r.reply)}</td>
-    <td class="d">${esc(r.rdate)}</td><td>${esc(r.by)}</td>
-    <td>${r.cdate?`<span class="tag closed">${esc(r.cdate)}</span>`:""}</td>
-    <td class="act"><button class="btn b-warn" data-aedit="${esc(r.no)}">修改</button><button class="btn b-ok" data-aclose="${esc(r.no)}" ${r.cdate?"disabled":""}>結案</button><button class="btn b-del" data-adel="${esc(r.no)}">刪除</button></td></tr>`).join("")
-    :`<tr><td colspan="11" class="empty">沒有符合的提案</td></tr>`;
-  const closed=rows.filter(r=>r.cdate).length;
-  $("aSum").textContent=`共 ${rows.length} 件，已結案 ${closed} 件，未結案 ${rows.length-closed} 件。`+CATS.map(c=>`${c} ${rows.filter(r=>r.cat===c).length}`).join("、");
-}
+  /* ===================== 原有功能 ===================== */
+  function loadData() {
+    return cache;
+  }
 
-/* ======== 分頁 / 登入 ======== */
-function show(adm){$("tabEmp").setAttribute("aria-selected",!adm);$("tabAdm").setAttribute("aria-selected",adm);$("paneEmp").hidden=adm;$("paneAdm").hidden=!adm;try{sessionStorage.setItem("sbTab",adm?"a":"e")}catch(e){}if(adm&&!admin)setTimeout(()=>$("pw").focus())}
-$("tabEmp").onclick=()=>show(false);
-$("tabAdm").onclick=()=>show(true);
-try{if(sessionStorage.getItem("sbTab")==="a")show(true)}catch(e){}
-$("fLogin").onsubmit=e=>{e.preventDefault();if($("pw").value===PASS){admin=true;try{sessionStorage.setItem("sbAdmin","1")}catch(e){};$("pw").value="";$("pwErr").textContent="";render()}else $("pwErr").textContent="密碼錯誤"};
-$("logout").onclick=()=>{admin=false;try{sessionStorage.removeItem("sbAdmin")}catch(e){};render()};
-["eSearch","aSearch","aCat","aState"].forEach(id=>$(id).addEventListener("input",render));
+  // NO 編碼：西曆年末 2 碼 + 2 碼流水號
+  function getNextNO(list) {
+    const curYear2 = String(new Date().getFullYear()).slice(-2);
+    let maxSeq = 0;
+    list.filter(item => String(item.no).startsWith(curYear2) && String(item.no).length === 4).forEach(item => {
+      const seq = parseInt(String(item.no).slice(2), 10);
+      if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+    });
+    if (maxSeq >= 99) throw new Error('本年度流水號已達 99');
+    return curYear2 + String(maxSeq + 1).padStart(2, '0');
+  }
 
-/* CSV 匯出（含 BOM，Excel 開啟不亂碼） */
-$("aCsv").onclick=()=>{
-  const h=["NO","提案日期","提案者","建議/反映內容","類別","權責判定","責任單位回覆","回覆日","填入者","結案日期"];
-  const k=["no","date","name","text","cat","judge","reply","rdate","by","cdate"];
-  const q=v=>`"${String(v||"").replace(/"/g,'""')}"`;
-  const txt="﻿"+[h.map(q).join(","),...rows.slice().sort(byNo).map(r=>k.map(x=>q(r[x])).join(","))].join("\r\n");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download=`建議專區-${today()}.csv`;document.body.appendChild(a);a.click();a.remove();
-};
+  function getTodayString() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
 
-/* ======== 新增 ======== */
-$("fNew").onsubmit=async e=>{
-  e.preventDefault();
-  const name=$("nName").value.trim().slice(0,40),text=$("nText").value.trim().slice(0,2000);
-  if(!name||!text){$("nErr").textContent="請填寫姓名/工號與內容";return}
-  $("nSend").disabled=true;$("nErr").textContent="";
-  try{const no=await mutate(list=>{const no=nextNo(list);list.push({no,date:today(),name,text,cat:"",judge:"",reply:"",rdate:"",by:"",cdate:""});return no});
-    $("nText").value="";setStatus(`已送出提案 NO ${no}`)}
-  catch(err){$("nErr").textContent="送出失敗："+err.message}
-  $("nSend").disabled=false;
-};
+  function findIn(list, id) {
+    const r = list.find(item => item.id === id);
+    if (!r) throw new Error('找不到此筆資料（可能已被他人刪除）');
+    return r;
+  }
 
-/* ======== 對話框 ======== */
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-let askFn=null;
-function ask(msg,fn){$("askMsg").textContent=msg;askFn=fn;$("dAsk").showModal()}
-$("askOk").onclick=async()=>{$("dAsk").close();try{await askFn()}catch(err){setStatus("操作失敗："+err.message,true)}};
+  function switchRole(role) {
+    if (role === 'responder' && !isResponderAuth) {
+      const pwd = prompt('請輸入回覆者管理密碼：');
+      if (pwd === null) return;
+      if (pwd === ADMIN_PWD) {
+        isResponderAuth = true;
+      } else {
+        alert('密碼錯誤！無法進入回覆專區。');
+        return;
+      }
+    }
 
-let cur=null;
-document.addEventListener("click",e=>{
-  const b=e.target.closest("button[data-eedit],button[data-edel],button[data-aedit],button[data-aclose],button[data-adel]");if(!b)return;
-  const k=Object.keys(b.dataset)[0],no=b.dataset[k];const r=rows.find(x=>x.no===no);if(!r)return;cur=r;
-  if(k==="eedit"){$("deNo").textContent=no;$("deText").value=r.text;$("deErr").textContent="";$("dEmp").showModal()}
-  if(k==="edel")ask(`確定刪除提案 NO ${no}？`,()=>mutate(list=>{const x=need(list,no);if(x.cdate)throw new Error("已結案的提案不可刪除");list.splice(list.indexOf(x),1)}));
-  if(k==="aedit"){$("daNo").textContent=no;$("daText").value=r.text||"";$("daCat").value=r.cat||"";$("daJudge").value=r.judge||"";$("daReply").value=r.reply||"";$("daRDate").value=r.rdate||"";$("daBy").value=r.by||"";$("daCDate").value=r.cdate||"";$("daErr").textContent="";$("dAdm").showModal()}
-  if(k==="aclose")ask(`確定將 NO ${no} 結案？（結案日期：${today()}）`,()=>mutate(list=>{const x=need(list,no);x.cdate=today();if(!x.rdate&&x.reply)x.rdate=today()}));
-  if(k==="adel")ask(`確定刪除提案 NO ${no}？刪除後無法復原。`,()=>mutate(list=>{list.splice(list.indexOf(need(list,no)),1)}));
-});
-$("deSave").onclick=async()=>{
-  const t=$("deText").value.trim().slice(0,2000);if(!t){$("deErr").textContent="內容不可空白";return}
-  try{await mutate(list=>{const x=need(list,cur.no);if(x.cdate)throw new Error("此提案已結案，不可修改");x.text=t});$("dEmp").close()}
-  catch(err){$("deErr").textContent="儲存失敗："+err.message}
-};
-$("daReply").addEventListener("input",()=>{if($("daReply").value.trim()&&!$("daRDate").value)$("daRDate").value=today()});
-$("daSave").onclick=async()=>{
-  const t=$("daText").value.trim().slice(0,2000);if(!t){$("daErr").textContent="內容不可空白";return}
-  const d={text:t,cat:$("daCat").value,judge:$("daJudge").value,reply:$("daReply").value.trim().slice(0,2000),rdate:$("daRDate").value,by:$("daBy").value.trim().slice(0,40),cdate:$("daCDate").value};
-  try{await mutate(list=>Object.assign(need(list,cur.no),d));$("dAdm").close()}
-  catch(err){$("daErr").textContent="儲存失敗："+err.message}
-};
+    document.getElementById('tab-proposer').classList.toggle('active', role === 'proposer');
+    document.getElementById('tab-responder').classList.toggle('active', role === 'responder');
+    document.getElementById('section-proposer').style.display = role === 'proposer' ? 'block' : 'none';
+    document.getElementById('section-responder').style.display = role === 'responder' ? 'block' : 'none';
 
-/* ======== 啟動 ======== */
-render();
-if(!supported){showLink(true);$("btnOpen").disabled=$("btnNew").disabled=$("btnRe").disabled=true;$("linkErr").textContent="此瀏覽器不支援直接讀寫檔案，請改用 Microsoft Edge 或 Google Chrome 開啟本檔。";setStatus("瀏覽器不支援",true)}
-else (async()=>{
-  const h=await IDB.get().catch(()=>null);
-  if(h&&await useHandle(h,false).catch(()=>false))return;
-  showLink(true);$("btnRe").hidden=!h;setStatus("請先連結共用資料檔",true);
-})();
-/* 每 15 秒檢查資料檔是否有人更新（對話框開啟時暫停） */
-setInterval(()=>{if(fh&&!document.querySelector("dialog[open]")&&!document.hidden)reload(false)},15000);
-}
+    renderTables();
+  }
+
+  function logoutResponder() {
+    isResponderAuth = false;
+    switchRole('proposer');
+  }
+
+  async function submitProposal() {
+    const author = document.getElementById('prop-author').value.trim();
+    const content = document.getElementById('prop-content').value.trim();
+
+    if (!author || !content) {
+      alert('請填寫提案者姓名與具體建議內容！');
+      return;
+    }
+
+    try {
+      const no = await mutate(list => {
+        const newRecord = {
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+          no: getNextNO(list),
+          date: getTodayString(),
+          author: author,
+          content: content,
+          category: '職場類',
+          responsibility: '部可改善',
+          reply: '',
+          replyDate: '',
+          replier: '',
+          closeDate: ''
+        };
+        list.unshift(newRecord);
+        return newRecord.no;
+      });
+      document.getElementById('prop-author').value = '';
+      document.getElementById('prop-content').value = '';
+      alert(`提案成功！您的編號為：${no}`);
+    } catch (e) {}
+  }
+
+  // 提案者刪除（已結案不可刪）
+  async function deleteByProposer(id) {
+    const r = cache.find(x => x.id === id);
+    if (r && r.closeDate) { alert('此案件已結案，無法刪除。'); return; }
+    if (confirm('確定要刪除此筆反映紀錄嗎？此動作無法復原。')) {
+      await mutate(list => {
+        const x = findIn(list, id);
+        if (x.closeDate) throw new Error('此案件已結案，無法刪除');
+        list.splice(list.indexOf(x), 1);
+      }).catch(() => {});
+    }
+  }
+
+  // 回覆者刪除
+  async function deleteRecord(id) {
+    if (confirm('確定要刪除此筆反映紀錄嗎？此動作無法復原。')) {
+      await mutate(list => { list.splice(list.indexOf(findIn(list, id)), 1); }).catch(() => {});
+    }
+  }
+
+  function openProposerEdit(id) {
+    const record = loadData().find(item => item.id === id);
+    if (!record) return;
+    if (record.closeDate) { alert('此案件已結案，無法修改。'); return; }
+    document.getElementById('edit-prop-id').value = record.id;
+    document.getElementById('edit-prop-content').value = record.content;
+    document.getElementById('modal-proposer-edit').style.display = 'flex';
+  }
+
+  async function saveProposerEdit() {
+    const id = document.getElementById('edit-prop-id').value;
+    const newContent = document.getElementById('edit-prop-content').value.trim();
+    if (!newContent) {
+      alert('建議內容不能為空！');
+      return;
+    }
+    try {
+      await mutate(list => {
+        const x = findIn(list, id);
+        if (x.closeDate) throw new Error('此案件已結案，無法修改');
+        x.content = newContent;
+      });
+      closeModal('modal-proposer-edit');
+    } catch (e) {}
+  }
+
+  function openResponderEdit(id) {
+    const record = loadData().find(item => item.id === id);
+    if (!record) return;
+
+    document.getElementById('resp-edit-id').value = record.id;
+    document.getElementById('resp-edit-content').value = record.content;
+    document.getElementById('resp-edit-category').value = record.category || '職場類';
+    document.getElementById('resp-edit-responsibility').value = record.responsibility || '部可改善';
+    document.getElementById('resp-edit-reply').value = record.reply || '';
+    document.getElementById('resp-edit-reply-date').value = record.replyDate || getTodayString();
+    document.getElementById('resp-edit-replier').value = record.replier || '';
+    document.getElementById('resp-edit-close-date').value = record.closeDate || '';
+
+    document.getElementById('modal-responder-edit').style.display = 'flex';
+  }
+
+  function quickCloseCase() {
+    document.getElementById('resp-edit-close-date').value = getTodayString();
+  }
+
+  async function saveResponderEdit() {
+    const id = document.getElementById('resp-edit-id').value;
+    const content = document.getElementById('resp-edit-content').value.trim();
+    if (!content) { alert('建議內容不能為空！'); return; }
+    const upd = {
+      content: content,
+      category: document.getElementById('resp-edit-category').value,
+      responsibility: document.getElementById('resp-edit-responsibility').value,
+      reply: document.getElementById('resp-edit-reply').value.trim(),
+      replyDate: document.getElementById('resp-edit-reply-date').value,
+      replier: document.getElementById('resp-edit-replier').value.trim(),
+      closeDate: document.getElementById('resp-edit-close-date').value
+    };
+    try {
+      await mutate(list => Object.assign(findIn(list, id), upd));
+      closeModal('modal-responder-edit');
+    } catch (e) {}
+  }
+
+  async function quickCloseDirect(id) {
+    if (confirm('確定將此案件標記為今日結案？')) {
+      await mutate(list => {
+        const x = findIn(list, id);
+        x.closeDate = getTodayString();
+        if (!x.replyDate) x.replyDate = getTodayString();
+      }).catch(() => {});
+    }
+  }
+
+  // 匯出 Excel 可開啟的 CSV
+  function exportCSV() {
+    const head = ['NO', '提案日期', '提案者', '建議/反映內容', '類別', '權責判定', '責任單位回覆', '回覆日', '填入者', '結案日期'];
+    const keys = ['no', 'date', 'author', 'content', 'category', 'responsibility', 'reply', 'replyDate', 'replier', 'closeDate'];
+    const q = v => '"' + String(v || '').replace(/"/g, '""') + '"';
+    const rows = [head.map(q).join(',')].concat(cache.map(r => keys.map(k => q(r[k])).join(',')));
+    const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `建議反映清單-${getTodayString()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function renderTables() {
+    const data = loadData();
+
+    // 渲染提案者表格
+    const propBody = document.getElementById('proposer-table-body');
+    if (data.length === 0) {
+      propBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#718096;">尚無任何建議或反映紀錄。</td></tr>';
+    } else {
+      propBody.innerHTML = data.map(r => {
+        const isClosed = !!r.closeDate;
+        return `
+        <tr>
+          <td><strong>${escapeHtml(r.no)}</strong></td>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.author)}</td>
+          <td style="white-space:pre-wrap;">${escapeHtml(r.content)}</td>
+          <td style="white-space:pre-wrap;">${r.reply ? escapeHtml(r.reply) : '<span style="color:#a0aec0;">尚無回覆</span>'}${isClosed ? `<br><span class="badge badge-closed">已結案 ${escapeHtml(r.closeDate)}</span>` : ''}</td>
+          <td>
+            ${isClosed ? '<span style="color:#a0aec0;">已結案</span>' : `
+            <button class="btn btn-warning" style="padding:4px 8px;" onclick="openProposerEdit('${escapeHtml(r.id)}')">修改</button>
+            <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteByProposer('${escapeHtml(r.id)}')">刪除</button>`}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 渲染回覆者表格
+    const respBody = document.getElementById('responder-table-body');
+    if (data.length === 0) {
+      respBody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#718096;">目前無案件需要處理。</td></tr>';
+    } else {
+      respBody.innerHTML = data.map(r => {
+        const isClosed = !!r.closeDate;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(r.no)}</strong></td>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.author)}</td>
+            <td style="white-space:pre-wrap;">${escapeHtml(r.content)}</td>
+            <td>${escapeHtml(r.category || '-')}</td>
+            <td>${escapeHtml(r.responsibility || '-')}</td>
+            <td style="white-space:pre-wrap;">${escapeHtml(r.reply || '-')}</td>
+            <td>${escapeHtml(r.replyDate || '-')}</td>
+            <td>${escapeHtml(r.replier || '-')}</td>
+            <td>
+              ${isClosed
+                ? `<span class="badge badge-closed">${escapeHtml(r.closeDate)}</span>`
+                : '<span class="badge badge-open">處理中</span>'}
+            </td>
+            <td>
+              <button class="btn btn-primary" style="padding:4px 8px; margin-bottom:3px;" onclick="openResponderEdit('${escapeHtml(r.id)}')">審理/修改</button>
+              ${!isClosed ? `<button class="btn btn-success" style="padding:4px 8px; margin-bottom:3px;" onclick="quickCloseDirect('${escapeHtml(r.id)}')">結案</button>` : ''}
+              <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteRecord('${escapeHtml(r.id)}')">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  window.onload = async function() {
+    renderTables();
+    if (!('showOpenFilePicker' in window)) {
+      showLinkCard(true);
+      document.querySelectorAll('#link-card button').forEach(b => b.disabled = true);
+      setStatus('此瀏覽器不支援讀寫共用資料檔，請改用 Microsoft Edge 或 Google Chrome 開啟。', true);
+      return;
+    }
+    const h = await getSavedHandle();
+    document.getElementById('btn-last').style.display = h ? 'inline-block' : 'none';
+    if (h && await useHandle(h, false).catch(() => false)) return;
+    showLinkCard(true);
+    setStatus('請先連結共用資料檔', true);
+  };
+
+  // 每 15 秒檢查是否有其他電腦更新資料（視窗開啟編輯中時暫停）
+  setInterval(() => {
+    const editing = [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display === 'flex');
+    if (fileHandle && !editing && !document.hidden) reloadFromFile(false);
+  }, 15000);
 </script>
 </body>
 </html>
