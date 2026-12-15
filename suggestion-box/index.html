@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>友善職場 - 建議/反映專區</title>
+<meta name="claude:search" content="員工建議與反映的提案系統，資料存在共用資料庫。員工填寫姓名與建議內容送出提案，可修改或刪除自己的內容；責任單位以密碼進入回覆專區，填寫類別、權責判定、回覆、回覆日、填入者與結案日期。類似意見箱、提案改善系統。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0d1520);--card:light-dark(#fff,#16212f);--ink:light-dark(#14202e,#e6edf5);--mute:light-dark(#5b6b7c,#9fb0c2);--line:light-dark(#d9e1ea,#2a3747);--head:light-dark(#eef2f7,#1d2a3a);--pri:#1f5fae;--pri2:light-dark(#e3ecf8,#1c3352);--warn:#d99a1b;--del:#d6403a;--ok:#2f8a4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body,input,textarea,select,button,table{font-size:15px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-bottom:2px solid var(--line);padding-bottom:12px}
+h1{font-size:15px;font-weight:700;margin:0 auto 0 0;order:2}
+h1 b{font-size:28px;display:block;line-height:1.15}
+.tabs{display:flex;gap:8px;order:1}
+.tab{border:0;border-radius:8px;padding:10px 18px;background:var(--pri2);color:var(--ink);font-weight:700;cursor:pointer;min-height:44px}
+.tab[aria-selected=true]{background:var(--pri);color:#fff}
+.status{order:3;color:var(--mute)}
+.status.bad{color:var(--del)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
+h2{font-size:15px;font-weight:700;margin:0 0 12px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-weight:500}
+input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-family:inherit}
+textarea{resize:vertical;min-height:44px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{border:0;border-radius:6px;padding:8px 14px;color:#fff;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit;white-space:nowrap}
+.b-pri{background:var(--pri)}.b-warn{background:var(--warn)}.b-del{background:var(--del)}.b-ok{background:var(--ok)}.b-gray{background:#7b8794}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools input,.tools select{width:auto;flex:1 1 160px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--head);font-weight:700;white-space:nowrap}
+td.txt{white-space:pre-wrap;overflow-wrap:anywhere;min-width:12em}
+td.no{font-weight:700;white-space:nowrap}
+td.act{white-space:nowrap}td.act .btn{margin:2px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--pri2);white-space:nowrap}
+.tag.closed{background:var(--ok);color:#fff}
+.empty{color:var(--mute);text-align:center;padding:24px}
+.login{display:flex;flex-wrap:wrap;gap:10px;align-items:end;max-width:460px}
+.login label{flex:1}
+.err{color:var(--del);min-height:1.5em;margin:6px 0 0}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:18px;width:min(640px,94vw)}
+dialog::backdrop{background:#0008}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2 .full{grid-column:1/-1}
+.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.note{color:var(--mute);margin:8px 0 0}
+[hidden]{display:none!important}
+@media(max-width:760px){.form{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}h1 b{font-size:22px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;min-width:0}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabEmp" aria-selected="true">員工提案專區</button>
+    <button class="tab" role="tab" id="tabAdm" aria-selected="false">責任單位回覆專區 (管理員)</button>
+  </div>
+  <h1><b>友善職場 - 建議/反映專區</b></h1>
+  <span class="status" id="status">連線資料庫中…</span>
+</header>
+
+<!-- 員工提案專區 -->
+<div id="paneEmp">
+  <section>
+    <h2>我要提出建議 / 反映</h2>
+    <form class="form" id="fNew">
+      <label>提案者姓名 / 工號<input id="nName" maxlength="40" placeholder="請輸入姓名或工號" required></label>
+      <label>建議 / 反映內容<textarea id="nText" rows="2" maxlength="2000" placeholder="請詳細說明您在職場、工作、管理、制度或福利方面的具體建議…" required></textarea></label>
+      <button class="btn b-pri" id="nSend" type="submit">送出提案</button>
+    </form>
+    <p class="err" id="nErr"></p>
+  </section>
+  <section>
+    <h2>提案進度一覽</h2>
+    <div class="tools"><input id="eSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容"></div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>責任單位回覆</th><th>操作</th></tr></thead>
+      <tbody id="eBody"></tbody>
+    </table></div>
+    <p class="note">已結案的提案不可再修改或刪除。</p>
+  </section>
+</div>
+
+<!-- 責任單位回覆專區 -->
+<div id="paneAdm" hidden>
+  <section id="admLogin">
+    <h2>管理員登入</h2>
+    <form class="login" id="fLogin">
+      <label>密碼<input id="pw" type="password" autocomplete="current-password"></label>
+      <button class="btn b-pri" type="submit">進入</button>
+    </form>
+    <p class="err" id="pwErr"></p>
+  </section>
+  <section id="admMain" hidden>
+    <h2>責任單位回覆管理</h2>
+    <div class="tools">
+      <input id="aSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容 / 回覆">
+      <select id="aCat"><option value="">全部類別</option></select>
+      <select id="aState"><option value="">全部狀態</option><option value="open">未結案</option><option value="closed">已結案</option></select>
+      <button class="btn b-gray" id="aCopy" type="button">複製表格(可貼 Excel)</button>
+      <button class="btn b-gray" id="logout" type="button">登出</button>
+    </div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>類別</th><th>權責判定</th><th>責任單位回覆</th><th>回覆日</th><th>填入者</th><th>結案日期</th><th>操作</th></tr></thead>
+      <tbody id="aBody"></tbody>
+    </table></div>
+    <p class="note" id="aSum"></p>
+  </section>
+</div>
+</div>
+
+<!-- 員工修改 -->
+<dialog id="dEmp">
+  <h2>修改建議 / 反映內容 <span id="deNo"></span></h2>
+  <label>建議 / 反映內容<textarea id="deText" rows="6" maxlength="2000"></textarea></label>
+  <p class="err" id="deErr"></p>
+  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="deSave" type="button">儲存</button></div>
+</dialog>
+
+<!-- 管理員修改 -->
+<dialog id="dAdm">
+  <h2>回覆 / 修改 <span id="daNo"></span></h2>
+  <div class="grid2">
+    <label class="full">建議 / 反映內容<textarea id="daText" rows="4" maxlength="2000"></textarea></label>
+    <label>類別<select id="daCat"></select></label>
+    <label>權責判定<select id="daJudge"></select></label>
+    <label class="full">責任單位回覆<textarea id="daReply" rows="4" maxlength="2000"></textarea></label>
+    <label>回覆日<input id="daRDate" type="date"></label>
+    <label>填入者<input id="daBy" maxlength="40"></label>
+    <label>結案日期<input id="daCDate" type="date"></label>
+  </div>
+  <p class="err" id="daErr"></p>
+  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="daSave" type="button">儲存</button></div>
+</dialog>
+
+<!-- 確認 -->
+<dialog id="dAsk">
+  <p id="askMsg"></p>
+  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-del" id="askOk" type="button">確定</button></div>
+</dialog>
+
+<script>
+{
+const CATS=["職場類","工作類","管理類","制度類","福利類"];
+const JUDGES=["部可改善","向上反映"];
+const PASS="123";
+const COL="proposals";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const opts=(a,first)=>(first?`<option value="">${first}</option>`:"")+a.map(v=>`<option>${esc(v)}</option>`).join("");
+
+let rows=[];          // [{id, no, date, name, text, cat, judge, reply, rdate, by, cdate}]
+let db=null, local=false, admin=false;
+try{admin=sessionStorage.getItem("sbAdmin")==="1"}catch(e){}
+
+$("aCat").innerHTML=opts(CATS,"全部類別");
+$("daCat").innerHTML=opts(CATS,"（未分類）");
+$("daJudge").innerHTML=opts(JUDGES,"（未判定）");
+
+/* ---------- 儲存層：共用資料庫，無法連線時改用本機 ---------- */
+const LKEY="sbProposals";
+function loadLocal(){try{rows=JSON.parse(localStorage.getItem(LKEY)||"[]")}catch(e){rows=[]}render()}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(rows))}catch(e){}}
+function setStatus(t,bad){const s=$("status");s.textContent=t;s.classList.toggle("bad",!!bad)}
+
+async function put(no,data){ // 新增或整筆覆寫
+  if(local){const i=rows.findIndex(r=>r.no===no);const r={...data,id:no};i<0?rows.push(r):rows[i]=r;saveLocal();render();return}
+  await db.doc(COL+"/"+no).set(data);
+}
+async function patch(no,data){
+  if(local){const r=rows.find(r=>r.no===no);Object.assign(r,data);saveLocal();render();return}
+  await db.doc(COL+"/"+no).update(data);
+}
+async function remove(no){
+  if(local){rows=rows.filter(r=>r.no!==no);saveLocal();render();return}
+  await db.doc(COL+"/"+no).delete();
+}
+
+/* NO 編碼：西曆年末 2 碼 + 2 碼流水號，例 2601 */
+async function nextNo(){
+  const yy=String(new Date().getFullYear()).slice(-2);
+  let list=rows;
+  if(!local){try{const s=await db.collection(COL).get();list=s.docs.map(d=>({no:d.id}))}catch(e){}}
+  const max=list.filter(r=>String(r.no).startsWith(yy)&&String(r.no).length===4).reduce((m,r)=>Math.max(m,+String(r.no).slice(2)),0);
+  if(max>=99)throw new Error("本年度流水號已達 99，請聯絡管理員");
+  return yy+String(max+1).padStart(2,"0");
+}
+
+/* ---------- 畫面 ---------- */
+const byNo=(a,b)=>String(b.no).localeCompare(String(a.no));
+const hit=(r,q)=>!q||[r.no,r.name,r.text,r.reply,r.by].some(v=>String(v||"").toLowerCase().includes(q));
+
+function render(){
+  const q=$("eSearch").value.trim().toLowerCase();
+  const er=rows.filter(r=>hit(r,q)).sort(byNo);
+  $("eBody").innerHTML=er.length?er.map(r=>`<tr>
+    <td class="no">${esc(r.no)}</td><td>${esc(r.date)}</td><td>${esc(r.name)}</td>
+    <td class="txt">${esc(r.text)}</td>
+    <td class="txt">${esc(r.reply)}${r.cdate?`\n<span class="tag closed">已結案 ${esc(r.cdate)}</span>`:""}</td>
+    <td class="act"><button class="btn b-warn" data-eedit="${esc(r.no)}" ${r.cdate?"disabled":""}>修改</button><button class="btn b-del" data-edel="${esc(r.no)}" ${r.cdate?"disabled":""}>刪除</button></td></tr>`).join("")
+    :`<tr><td colspan="6" class="empty">目前沒有提案</td></tr>`;
+
+  $("admLogin").hidden=admin;$("admMain").hidden=!admin;
+  if(!admin)return;
+  const aq=$("aSearch").value.trim().toLowerCase(),ac=$("aCat").value,as=$("aState").value;
+  const ar=rows.filter(r=>hit(r,aq)&&(!ac||r.cat===ac)&&(!as||(as==="closed")===!!r.cdate)).sort(byNo);
+  $("aBody").innerHTML=ar.length?ar.map(r=>`<tr>
+    <td class="no">${esc(r.no)}</td><td>${esc(r.date)}</td><td>${esc(r.name)}</td>
+    <td class="txt">${esc(r.text)}</td>
+    <td>${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}</td>
+    <td>${esc(r.judge)}</td>
+    <td class="txt">${esc(r.reply)}</td>
+    <td>${esc(r.rdate)}</td><td>${esc(r.by)}</td>
+    <td>${r.cdate?`<span class="tag closed">${esc(r.cdate)}</span>`:""}</td>
+    <td class="act"><button class="btn b-warn" data-aedit="${esc(r.no)}">修改</button><button class="btn b-ok" data-aclose="${esc(r.no)}" ${r.cdate?"disabled":""}>結案</button><button class="btn b-del" data-adel="${esc(r.no)}">刪除</button></td></tr>`).join("")
+    :`<tr><td colspan="11" class="empty">沒有符合的提案</td></tr>`;
+  const closed=rows.filter(r=>r.cdate).length;
+  $("aSum").textContent=`共 ${rows.length} 件，已結案 ${closed} 件，未結案 ${rows.length-closed} 件。`+CATS.map(c=>`${c} ${rows.filter(r=>r.cat===c).length}`).join("、");
+}
+
+/* ---------- 分頁 ---------- */
+function show(adm){$("tabEmp").setAttribute("aria-selected",!adm);$("tabAdm").setAttribute("aria-selected",adm);$("paneEmp").hidden=adm;$("paneAdm").hidden=!adm;try{sessionStorage.setItem("sbTab",adm?"a":"e")}catch(e){}if(adm&&!admin)setTimeout(()=>$("pw").focus())}
+$("tabEmp").onclick=()=>show(false);
+$("tabAdm").onclick=()=>show(true);
+try{if(sessionStorage.getItem("sbTab")==="a")show(true)}catch(e){}
+
+$("fLogin").onsubmit=e=>{e.preventDefault();if($("pw").value===PASS){admin=true;try{sessionStorage.setItem("sbAdmin","1")}catch(e){};$("pw").value="";$("pwErr").textContent="";render()}else $("pwErr").textContent="密碼錯誤"};
+$("logout").onclick=()=>{admin=false;try{sessionStorage.removeItem("sbAdmin")}catch(e){};render()};
+["eSearch","aSearch","aCat","aState"].forEach(id=>$(id).addEventListener("input",render));
+
+/* ---------- 新增提案 ---------- */
+$("fNew").onsubmit=async e=>{
+  e.preventDefault();
+  const name=$("nName").value.trim(),text=$("nText").value.trim();
+  if(!name||!text){$("nErr").textContent="請填寫姓名/工號與內容";return}
+  $("nSend").disabled=true;$("nErr").textContent="";
+  try{
+    const no=await nextNo();
+    await put(no,{no,date:today(),name,text,cat:"",judge:"",reply:"",rdate:"",by:"",cdate:""});
+    $("nText").value="";setStatus(`已送出提案 NO ${no}`);
+  }catch(err){$("nErr").textContent="送出失敗："+(err.message||err)}
+  $("nSend").disabled=false;
+};
+
+/* ---------- 對話框 ---------- */
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+let askFn=null;
+function ask(msg,fn){$("askMsg").textContent=msg;askFn=fn;$("dAsk").showModal()}
+$("askOk").onclick=async()=>{$("dAsk").close();try{await askFn()}catch(err){setStatus("操作失敗："+(err.message||err),true)}};
+
+let cur=null;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-eedit],button[data-edel],button[data-aedit],button[data-aclose],button[data-adel]");if(!b)return;
+  const k=Object.keys(b.dataset)[0],no=b.dataset[k];const r=rows.find(x=>x.no===no);if(!r)return;cur=r;
+  if(k==="eedit"){$("deNo").textContent=no;$("deText").value=r.text;$("deErr").textContent="";$("dEmp").showModal()}
+  if(k==="edel")ask(`確定刪除提案 NO ${no}？`,()=>remove(no));
+  if(k==="aedit"){$("daNo").textContent=no;$("daText").value=r.text||"";$("daCat").value=r.cat||"";$("daJudge").value=r.judge||"";$("daReply").value=r.reply||"";$("daRDate").value=r.rdate||"";$("daBy").value=r.by||"";$("daCDate").value=r.cdate||"";$("daErr").textContent="";$("dAdm").showModal()}
+  if(k==="aclose")ask(`確定將 NO ${no} 結案？（結案日期：${today()}）`,()=>patch(no,{cdate:today(),rdate:r.rdate||(r.reply?today():"")}));
+  if(k==="adel")ask(`確定刪除提案 NO ${no}？刪除後無法復原。`,()=>remove(no));
+});
+$("deSave").onclick=async()=>{
+  const t=$("deText").value.trim();if(!t){$("deErr").textContent="內容不可空白";return}
+  try{await patch(cur.no,{text:t});$("dEmp").close()}catch(err){$("deErr").textContent="儲存失敗："+(err.message||err)}
+};
+$("daReply").addEventListener("input",()=>{if($("daReply").value.trim()&&!$("daRDate").value)$("daRDate").value=today()});
+$("daSave").onclick=async()=>{
+  const t=$("daText").value.trim();if(!t){$("daErr").textContent="內容不可空白";return}
+  const d={text:t,cat:$("daCat").value,judge:$("daJudge").value,reply:$("daReply").value.trim(),rdate:$("daRDate").value,by:$("daBy").value.trim(),cdate:$("daCDate").value};
+  try{await patch(cur.no,d);$("dAdm").close()}catch(err){$("daErr").textContent="儲存失敗："+(err.message||err)}
+};
+
+/* 複製成 Tab 分隔文字，可直接貼到 Excel */
+$("aCopy").onclick=async()=>{
+  const h=["NO","提案日期","提案者","建議/反映內容","類別","權責判定","責任單位回覆","回覆日","填入者","結案日期"];
+  const clean=v=>String(v||"").replace(/[\t\r\n]+/g," ");
+  const txt=[h.join("\t"),...rows.slice().sort(byNo).map(r=>[r.no,r.date,r.name,r.text,r.cat,r.judge,r.reply,r.rdate,r.by,r.cdate].map(clean).join("\t"))].join("\n");
+  try{await navigator.clipboard.writeText(txt);setStatus("已複製，可貼到 Excel")}catch(e){setStatus("瀏覽器不允許複製",true)}
+};
+
+/* ---------- 連線資料庫 ---------- */
+render();
+const timer=setTimeout(()=>{if(!db){local=true;setStatus("無法連線共用資料庫：目前資料僅存在本機",true);loadLocal()}},10000);
+(async()=>{
+  let d=null;
+  try{d=window.claude?.use?await window.claude.use("db"):null}catch(e){}
+  if(!d){clearTimeout(timer);if(!local){local=true;setStatus("未連線共用資料庫：目前資料僅存在本機",true);loadLocal()}return}
+  if(local)return;
+  db=d;clearTimeout(timer);
+  db.collection(COL).onSnapshot(s=>{
+    rows=s.docs.map(x=>({...x.data(),no:x.id}));
+    setStatus(`共用資料庫已連線（${rows.length} 筆）`);render();
+  },err=>setStatus("資料庫讀取失敗："+(err.message||err),true));
+})();
+}
+</script>
+</body>
+</html>
