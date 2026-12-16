@@ -1,286 +1,555 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>友善職場 - 建議/反映專區</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0d1520);--card:light-dark(#fff,#16212f);--ink:light-dark(#14202e,#e6edf5);--mute:light-dark(#5b6b7c,#9fb0c2);--line:light-dark(#d9e1ea,#2a3747);--head:light-dark(#eef2f7,#1d2a3a);--pri:#1f5fae;--pri2:light-dark(#e3ecf8,#1c3352);--warn:#d99a1b;--del:#d6403a;--ok:#2f8a4f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body,input,textarea,select,button,table{font-size:15px}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",system-ui,sans-serif;line-height:1.55;overflow-x:clip}
-.wrap{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;border-bottom:2px solid var(--line);padding-bottom:12px}
-h1{font-size:15px;font-weight:700;margin:0 auto 0 0;order:2}
-h1 b{font-size:28px;display:block;line-height:1.15}
-.tabs{display:flex;gap:8px;order:1}
-.tab{border:0;border-radius:8px;padding:10px 18px;background:var(--pri2);color:var(--ink);font-weight:700;cursor:pointer;min-height:44px}
-.tab[aria-selected=true]{background:var(--pri);color:#fff}
-.status{order:3;color:var(--mute)}
-.status.bad{color:var(--del)}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px}
-h2{font-size:15px;font-weight:700;margin:0 0 12px}
-.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end}
-label{display:grid;gap:4px;font-weight:500}
-input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-family:inherit}
-textarea{resize:vertical;min-height:44px}
-input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
-.btn{border:0;border-radius:6px;padding:8px 14px;color:#fff;font-weight:700;cursor:pointer;min-height:40px;font-family:inherit;white-space:nowrap}
-.b-pri{background:var(--pri)}.b-warn{background:var(--warn)}.b-del{background:var(--del)}.b-ok{background:var(--ok)}.b-gray{background:#7b8794}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.tools input,.tools select{width:auto;flex:1 1 160px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
-th{background:var(--head);font-weight:700;white-space:nowrap}
-td.txt{white-space:pre-wrap;overflow-wrap:anywhere;min-width:12em}
-td.no{font-weight:700;white-space:nowrap}td.d{white-space:nowrap}
-td.act{white-space:nowrap}td.act .btn{margin:2px}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--pri2);white-space:nowrap}
-.tag.closed{background:var(--ok);color:#fff}
-.empty{color:var(--mute);text-align:center;padding:24px}
-.login{display:flex;flex-wrap:wrap;gap:10px;align-items:end;max-width:460px}
-.login label{flex:1}
-.err{color:var(--del);min-height:1.5em;margin:6px 0 0}
-dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:18px;width:min(640px,94vw)}
-dialog::backdrop{background:#0008}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.grid2 .full{grid-column:1/-1}
-.dfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.note{color:var(--mute);margin:8px 0 0}
-[hidden]{display:none!important}
-@media(max-width:760px){.form{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}h1 b{font-size:22px}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;min-width:0}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;color:var(--mute)}.stack td:empty{display:none}}
+  * {
+    box-sizing: border-box;
+    font-size: 15px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 20px;
+    background-color: #f4f6f9;
+    color: #333333;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  h1 {
+    font-size: 22px;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #1a365d;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+  .btn-tab {
+    padding: 8px 18px;
+    border: none;
+    background-color: #e2e8f0;
+    color: #4a5568;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .btn-tab.active {
+    background-color: #2b6cb0;
+    color: #ffffff;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 18px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+  }
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 12px;
+  }
+  .form-group {
+    flex: 1;
+    min-width: 220px;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e0;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 70px;
+  }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .btn-primary { background-color: #2b6cb0; }
+  .btn-success { background-color: #38a169; }
+  .btn-warning { background-color: #d69e2e; }
+  .btn-danger { background-color: #e53e3e; }
+  .btn-secondary { background-color: #718096; }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    border: 1px solid #e2e8f0;
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background-color: #edf2f7;
+    font-weight: bold;
+    color: #2d3748;
+  }
+  tr:nth-child(even) {
+    background-color: #f7fafc;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+  .badge-open { background-color: #feebc8; color: #7b341e; }
+  .badge-closed { background-color: #c6f6d5; color: #22543d; }
+  
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+  .modal-content {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 8px;
+    max-width: 650px;
+    width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .status-line { text-align: center; margin: -12px 0 16px; color: #718096; }
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabEmp" aria-selected="true">員工提案專區</button>
-    <button class="tab" role="tab" id="tabAdm" aria-selected="false">責任單位回覆專區 (管理員)</button>
+
+<div class="container">
+  <h1>友善職場 - 建議/反映專區</h1>
+  <div class="status-line" id="status-line">讀取中…</div>
+
+  <div class="nav-tabs">
+    <button class="btn-tab active" id="tab-proposer" onclick="switchRole('proposer')">員工提案專區</button>
+    <button class="btn-tab" id="tab-responder" onclick="switchRole('responder')">責任單位回覆專區 (管理員)</button>
   </div>
-  <h1><b>友善職場 - 建議/反映專區</b></h1>
-  <span class="status" id="status">讀取資料中…</span>
-</header>
 
-<!-- 員工提案專區 -->
-<div id="paneEmp">
-  <section>
-    <h2>我要提出建議 / 反映</h2>
-    <form class="form" id="fNew">
-      <label>提案者姓名 / 工號<input id="nName" maxlength="40" placeholder="請輸入姓名或工號" required></label>
-      <label>建議 / 反映內容<textarea id="nText" rows="2" maxlength="2000" placeholder="請詳細說明您在職場、工作、管理、制度或福利方面的具體建議…" required></textarea></label>
-      <button class="btn b-pri" id="nSend" type="submit">送出提案</button>
-    </form>
-    <p class="err" id="nErr"></p>
-  </section>
-  <section>
-    <h2>提案進度一覽</h2>
-    <div class="tools"><input id="eSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容"></div>
-    <div class="scroll"><table class="stack">
-      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>責任單位回覆</th><th>操作</th></tr></thead>
-      <tbody id="eBody"></tbody>
-    </table></div>
-    <p class="note">已結案的提案不可再修改或刪除。</p>
-  </section>
-</div>
-
-<!-- 責任單位回覆專區 -->
-<div id="paneAdm" hidden>
-  <section id="admLogin">
-    <h2>管理員登入</h2>
-    <form class="login" id="fLogin">
-      <label>密碼<input id="pw" type="password" autocomplete="current-password"></label>
-      <button class="btn b-pri" type="submit">進入</button>
-    </form>
-    <p class="err" id="pwErr"></p>
-  </section>
-  <section id="admMain" hidden>
-    <h2>責任單位回覆管理</h2>
-    <div class="tools">
-      <input id="aSearch" type="search" placeholder="搜尋 NO / 提案者 / 內容 / 回覆">
-      <select id="aCat"><option value="">全部類別</option></select>
-      <select id="aState"><option value="">全部狀態</option><option value="open">未結案</option><option value="closed">已結案</option></select>
-      <button class="btn b-gray" id="aCsv" type="button">匯出 Excel (CSV)</button>
-      <button class="btn b-gray" id="logout" type="button">登出</button>
+  <!-- 提案者專區 -->
+  <div id="section-proposer">
+    <div class="card">
+      <h2 style="font-size:16px; margin-top:0;">📝 我要提出建議 / 反映</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>提案者姓名 / 工號</label>
+          <input type="text" id="prop-author" placeholder="請輸入姓名或工號">
+        </div>
+        <div class="form-group" style="flex: 2;">
+          <label>建議 / 反映內容</label>
+          <textarea id="prop-content" placeholder="請詳細說明您在職場、工作、管理、制度或福利方面的具體建議..."></textarea>
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <button class="btn btn-primary" onclick="submitProposal()">送出提案</button>
+      </div>
     </div>
-    <div class="scroll"><table class="stack">
-      <thead><tr><th>NO</th><th>提案日期</th><th>提案者</th><th>建議 / 反映內容</th><th>類別</th><th>權責判定</th><th>責任單位回覆</th><th>回覆日</th><th>填入者</th><th>結案日期</th><th>操作</th></tr></thead>
-      <tbody id="aBody"></tbody>
-    </table></div>
-    <p class="note" id="aSum"></p>
-  </section>
-</div>
-</div>
 
-<!-- 員工修改 -->
-<dialog id="dEmp">
-  <h2>修改建議 / 反映內容 <span id="deNo"></span></h2>
-  <label>建議 / 反映內容<textarea id="deText" rows="6" maxlength="2000"></textarea></label>
-  <p class="err" id="deErr"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="deSave" type="button">儲存</button></div>
-</dialog>
-
-<!-- 管理員修改 -->
-<dialog id="dAdm">
-  <h2>回覆 / 修改 <span id="daNo"></span></h2>
-  <div class="grid2">
-    <label class="full">建議 / 反映內容<textarea id="daText" rows="4" maxlength="2000"></textarea></label>
-    <label>類別<select id="daCat"></select></label>
-    <label>權責判定<select id="daJudge"></select></label>
-    <label class="full">責任單位回覆<textarea id="daReply" rows="4" maxlength="2000"></textarea></label>
-    <label>回覆日<input id="daRDate" type="date"></label>
-    <label>填入者<input id="daBy" maxlength="40"></label>
-    <label>結案日期<input id="daCDate" type="date"></label>
+    <h3>📋 提案進度一覽</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 80px;">NO</th>
+          <th style="width: 105px;">提案日期</th>
+          <th style="width: 100px;">提案者</th>
+          <th>建議 / 反映內容</th>
+          <th>責任單位回覆</th>
+          <th style="width: 140px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="proposer-table-body"></tbody>
+    </table>
   </div>
-  <p class="err" id="daErr"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-pri" id="daSave" type="button">儲存</button></div>
-</dialog>
 
-<!-- 確認 -->
-<dialog id="dAsk">
-  <p id="askMsg"></p>
-  <div class="dfoot"><button class="btn b-gray" data-close type="button">取消</button><button class="btn b-del" id="askOk" type="button">確定</button></div>
-</dialog>
+  <!-- 回覆者專區 -->
+  <div id="section-responder" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h3>🛠️ 案件回覆與維護管理清單</h3>
+      <div>
+        <button class="btn btn-success" onclick="exportCSV()">匯出 Excel (CSV)</button>
+        <button class="btn btn-secondary" onclick="logoutResponder()">登出回覆模式</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 75px;">NO</th>
+          <th style="width: 95px;">提案日</th>
+          <th style="width: 90px;">提案者</th>
+          <th>建議/反映內容</th>
+          <th style="width: 95px;">類別</th>
+          <th style="width: 100px;">權責判定</th>
+          <th>責任單位回覆</th>
+          <th style="width: 95px;">回覆日</th>
+          <th style="width: 80px;">填入者</th>
+          <th style="width: 95px;">結案日</th>
+          <th style="width: 150px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="responder-table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 提案者編輯 Modal -->
+<div class="modal-overlay" id="modal-proposer-edit">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">修改建議/反映內容</h3>
+    <input type="hidden" id="edit-prop-id">
+    <div class="form-group">
+      <label>建議 / 反映內容</label>
+      <textarea id="edit-prop-content" style="min-height: 120px;"></textarea>
+    </div>
+    <div style="text-align: right; margin-top: 15px;">
+      <button class="btn btn-secondary" onclick="closeModal('modal-proposer-edit')">取消</button>
+      <button class="btn btn-primary" onclick="saveProposerEdit()">儲存變更</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回覆者處理 Modal -->
+<div class="modal-overlay" id="modal-responder-edit">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">責任單位回覆與案件審理</h3>
+    <input type="hidden" id="resp-edit-id">
+    
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>建議 / 反映內容 (回覆者檢視/修正)</label>
+      <textarea id="resp-edit-content"></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>類別區分</label>
+        <select id="resp-edit-category">
+          <option value="職場類">職場類</option>
+          <option value="工作類">工作類</option>
+          <option value="管理類">管理類</option>
+          <option value="制度類">制度類</option>
+          <option value="福利類">福利類</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>權責判定</label>
+        <select id="resp-edit-responsibility">
+          <option value="部可改善">部可改善</option>
+          <option value="向上反映">向上反映</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:12px;">
+      <label>責任單位回覆</label>
+      <textarea id="resp-edit-reply" placeholder="請輸入改善處置說明或進度回覆..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>回覆日</label>
+        <input type="date" id="resp-edit-reply-date">
+      </div>
+      <div class="form-group">
+        <label>填入者</label>
+        <input type="text" id="resp-edit-replier" placeholder="填寫者姓名/主管">
+      </div>
+      <div class="form-group">
+        <label>結案日期</label>
+        <input type="date" id="resp-edit-close-date">
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+      <button class="btn btn-success" onclick="quickCloseCase()">快速標記今日結案</button>
+      <div>
+        <button class="btn btn-secondary" onclick="closeModal('modal-responder-edit')">取消</button>
+        <button class="btn btn-primary" onclick="saveResponderEdit()">儲存回覆資料</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
-{
-const CATS=["職場類","工作類","管理類","制度類","福利類"];
-const JUDGES=["部可改善","向上反映"];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const opts=(a,first)=>(first?`<option value="">${first}</option>`:"")+a.map(v=>`<option>${esc(v)}</option>`).join("");
+  /* 資料存在內網伺服器（data\proposals.json），所有同仁連同一個網址、看同一份資料 */
+  let cache = [];               // 員工可見資料
+  let adminCache = [];          // 回覆者完整資料
+  let token = sessionStorage.getItem('sbToken') || '';
+  let isResponderAuth = !!token;
 
-let rows=[];          // 員工可見欄位
-let arows=[];         // 管理員：全部欄位
-let token="";
-try{token=sessionStorage.getItem("sbToken")||""}catch(e){}
+  async function api(method, url, data) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['X-Admin-Token'] = token;
+    const r = await fetch(url, { method, headers, body: data ? JSON.stringify(data) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && url.startsWith('/api/admin/')) {
+      token = ''; sessionStorage.removeItem('sbToken'); isResponderAuth = false;
+      switchRole('proposer');
+    }
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
 
-$("aCat").innerHTML=opts(CATS,"全部類別");
-$("daCat").innerHTML=opts(CATS,"（未分類）");
-$("daJudge").innerHTML=opts(JUDGES,"（未判定）");
+  async function refresh() {
+    try {
+      cache = await api('GET', '/api/proposals');
+      if (isResponderAuth) adminCache = await api('GET', '/api/admin/proposals');
+      setStatus(`已連線（共 ${cache.length} 筆，${new Date().toLocaleTimeString()} 更新）`);
+      renderTables();
+    } catch (e) {
+      setStatus('無法連線伺服器：' + e.message, true);
+    }
+  }
 
-function setStatus(t,bad){const s=$("status");s.textContent=t;s.classList.toggle("bad",!!bad)}
+  function setStatus(msg, bad) {
+    const s = document.getElementById('status-line');
+    s.textContent = msg;
+    s.style.color = bad ? '#e53e3e' : '#718096';
+  }
 
-/* ---------- 與內網伺服器溝通 ---------- */
-async function call(method,url,data){
-  const h={"Content-Type":"application/json"};if(token)h["X-Admin-Token"]=token;
-  const r=await fetch(url,{method,headers:h,body:data?JSON.stringify(data):undefined});
-  const j=await r.json().catch(()=>({}));
-  if(r.status===401&&url.startsWith("/api/admin/")){setToken("");render()}
-  if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
-  return j;
-}
-function setToken(t){token=t;try{t?sessionStorage.setItem("sbToken",t):sessionStorage.removeItem("sbToken")}catch(e){}}
+  function getTodayString() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
 
-let busy=false;
-async function refresh(){
-  if(busy)return;busy=true;
-  try{
-    rows=await call("GET","/api/proposals");
-    if(token)arows=await call("GET","/api/admin/proposals");
-    setStatus(`已連線（${rows.length} 筆，更新於 ${new Date().toLocaleTimeString()}）`);
-    render();
-  }catch(e){setStatus("無法連線伺服器："+e.message,true)}
-  busy=false;
-}
+  async function switchRole(role) {
+    if (role === 'responder' && !isResponderAuth) {
+      const pwd = prompt('請輸入回覆者管理密碼：');
+      if (pwd === null) return;
+      try {
+        const j = await api('POST', '/api/login', { password: pwd });
+        token = j.token; sessionStorage.setItem('sbToken', token); isResponderAuth = true;
+        await refresh();
+      } catch (e) {
+        alert('密碼錯誤！無法進入回覆專區。');
+        return;
+      }
+    }
+    sessionStorage.setItem('sbRole', role);
+    document.getElementById('tab-proposer').classList.toggle('active', role === 'proposer');
+    document.getElementById('tab-responder').classList.toggle('active', role === 'responder');
+    document.getElementById('section-proposer').style.display = role === 'proposer' ? 'block' : 'none';
+    document.getElementById('section-responder').style.display = role === 'responder' ? 'block' : 'none';
+    renderTables();
+  }
 
-/* ---------- 畫面 ---------- */
-const byNo=(a,b)=>String(b.no).localeCompare(String(a.no));
-const hit=(r,q)=>!q||[r.no,r.name,r.text,r.reply,r.by].some(v=>String(v||"").toLowerCase().includes(q));
+  async function logoutResponder() {
+    try { await api('POST', '/api/admin/logout'); } catch (e) {}
+    token = ''; sessionStorage.removeItem('sbToken'); isResponderAuth = false; adminCache = [];
+    switchRole('proposer');
+  }
 
-function render(){
-  const q=$("eSearch").value.trim().toLowerCase();
-  const er=rows.filter(r=>hit(r,q)).sort(byNo);
-  $("eBody").innerHTML=er.length?er.map(r=>`<tr>
-    <td class="no">${esc(r.no)}</td><td class="d">${esc(r.date)}</td><td>${esc(r.name)}</td>
-    <td class="txt">${esc(r.text)}</td>
-    <td class="txt">${esc(r.reply)}${r.cdate?`\n<span class="tag closed">已結案 ${esc(r.cdate)}</span>`:""}</td>
-    <td class="act"><button class="btn b-warn" data-eedit="${esc(r.no)}" ${r.cdate?"disabled":""}>修改</button><button class="btn b-del" data-edel="${esc(r.no)}" ${r.cdate?"disabled":""}>刪除</button></td></tr>`).join("")
-    :`<tr><td colspan="6" class="empty">目前沒有提案</td></tr>`;
+  async function submitProposal() {
+    const author = document.getElementById('prop-author').value.trim();
+    const content = document.getElementById('prop-content').value.trim();
+    if (!author || !content) {
+      alert('請填寫提案者姓名與具體建議內容！');
+      return;
+    }
+    try {
+      const j = await api('POST', '/api/proposals', { author, content });
+      document.getElementById('prop-author').value = '';
+      document.getElementById('prop-content').value = '';
+      alert(`提案成功！您的編號為：${j.no}`);
+      refresh();
+    } catch (e) { alert('送出失敗：' + e.message); }
+  }
 
-  const admin=!!token;
-  $("admLogin").hidden=admin;$("admMain").hidden=!admin;
-  if(!admin)return;
-  const aq=$("aSearch").value.trim().toLowerCase(),ac=$("aCat").value,as=$("aState").value;
-  const ar=arows.filter(r=>hit(r,aq)&&(!ac||r.cat===ac)&&(!as||(as==="closed")===!!r.cdate)).sort(byNo);
-  $("aBody").innerHTML=ar.length?ar.map(r=>`<tr>
-    <td class="no">${esc(r.no)}</td><td class="d">${esc(r.date)}</td><td>${esc(r.name)}</td>
-    <td class="txt">${esc(r.text)}</td>
-    <td>${r.cat?`<span class="tag">${esc(r.cat)}</span>`:""}</td>
-    <td>${esc(r.judge)}</td>
-    <td class="txt">${esc(r.reply)}</td>
-    <td class="d">${esc(r.rdate)}</td><td>${esc(r.by)}</td>
-    <td>${r.cdate?`<span class="tag closed">${esc(r.cdate)}</span>`:""}</td>
-    <td class="act"><button class="btn b-warn" data-aedit="${esc(r.no)}">修改</button><button class="btn b-ok" data-aclose="${esc(r.no)}" ${r.cdate?"disabled":""}>結案</button><button class="btn b-del" data-adel="${esc(r.no)}">刪除</button></td></tr>`).join("")
-    :`<tr><td colspan="11" class="empty">沒有符合的提案</td></tr>`;
-  const closed=arows.filter(r=>r.cdate).length;
-  $("aSum").textContent=`共 ${arows.length} 件，已結案 ${closed} 件，未結案 ${arows.length-closed} 件。`+CATS.map(c=>`${c} ${arows.filter(r=>r.cat===c).length}`).join("、");
-}
+  // 提案者刪除（已結案不可刪）
+  async function deleteByProposer(no) {
+    if (confirm('確定要刪除此筆反映紀錄嗎？此動作無法復原。')) {
+      try { await api('DELETE', '/api/proposals/' + no); refresh(); } catch (e) { alert(e.message); }
+    }
+  }
 
-/* ---------- 分頁 ---------- */
-function show(adm){$("tabEmp").setAttribute("aria-selected",!adm);$("tabAdm").setAttribute("aria-selected",adm);$("paneEmp").hidden=adm;$("paneAdm").hidden=!adm;try{sessionStorage.setItem("sbTab",adm?"a":"e")}catch(e){}if(adm&&!token)setTimeout(()=>$("pw").focus())}
-$("tabEmp").onclick=()=>show(false);
-$("tabAdm").onclick=()=>show(true);
-try{if(sessionStorage.getItem("sbTab")==="a")show(true)}catch(e){}
+  // 回覆者刪除
+  async function deleteRecord(no) {
+    if (confirm('確定要刪除此筆反映紀錄嗎？此動作無法復原。')) {
+      try { await api('DELETE', '/api/admin/proposals/' + no); refresh(); } catch (e) { alert(e.message); }
+    }
+  }
 
-$("fLogin").onsubmit=async e=>{
-  e.preventDefault();
-  try{const j=await call("POST","/api/login",{password:$("pw").value});setToken(j.token);$("pw").value="";$("pwErr").textContent="";await refresh()}
-  catch(err){$("pwErr").textContent=err.message}
-};
-$("logout").onclick=async()=>{try{await call("POST","/api/admin/logout")}catch(e){};setToken("");arows=[];render()};
-["eSearch","aSearch","aCat","aState"].forEach(id=>$(id).addEventListener("input",render));
-$("aCsv").onclick=()=>{location.href="/export.csv?token="+encodeURIComponent(token)};
+  function openProposerEdit(no) {
+    const record = cache.find(item => item.no === no);
+    if (!record) return;
+    if (record.closeDate) { alert('此案件已結案，無法修改。'); return; }
+    document.getElementById('edit-prop-id').value = record.no;
+    document.getElementById('edit-prop-content').value = record.content;
+    document.getElementById('modal-proposer-edit').style.display = 'flex';
+  }
 
-/* ---------- 新增提案 ---------- */
-$("fNew").onsubmit=async e=>{
-  e.preventDefault();
-  const name=$("nName").value.trim(),text=$("nText").value.trim();
-  if(!name||!text){$("nErr").textContent="請填寫姓名/工號與內容";return}
-  $("nSend").disabled=true;$("nErr").textContent="";
-  try{const j=await call("POST","/api/proposals",{name,text});$("nText").value="";await refresh();setStatus(`已送出提案 NO ${j.no}`)}
-  catch(err){$("nErr").textContent="送出失敗："+err.message}
-  $("nSend").disabled=false;
-};
+  async function saveProposerEdit() {
+    const no = document.getElementById('edit-prop-id').value;
+    const newContent = document.getElementById('edit-prop-content').value.trim();
+    if (!newContent) { alert('建議內容不能為空！'); return; }
+    try {
+      await api('PUT', '/api/proposals/' + no, { content: newContent });
+      closeModal('modal-proposer-edit');
+      refresh();
+    } catch (e) { alert('儲存失敗：' + e.message); }
+  }
 
-/* ---------- 對話框 ---------- */
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-let askFn=null;
-function ask(msg,fn){$("askMsg").textContent=msg;askFn=fn;$("dAsk").showModal()}
-$("askOk").onclick=async()=>{$("dAsk").close();try{await askFn();await refresh()}catch(err){setStatus("操作失敗："+err.message,true)}};
+  function openResponderEdit(no) {
+    const record = adminCache.find(item => item.no === no);
+    if (!record) return;
+    document.getElementById('resp-edit-id').value = record.no;
+    document.getElementById('resp-edit-content').value = record.content;
+    document.getElementById('resp-edit-category').value = record.category || '職場類';
+    document.getElementById('resp-edit-responsibility').value = record.responsibility || '部可改善';
+    document.getElementById('resp-edit-reply').value = record.reply || '';
+    document.getElementById('resp-edit-reply-date').value = record.replyDate || getTodayString();
+    document.getElementById('resp-edit-replier').value = record.replier || '';
+    document.getElementById('resp-edit-close-date').value = record.closeDate || '';
+    document.getElementById('modal-responder-edit').style.display = 'flex';
+  }
 
-let cur=null;
-document.addEventListener("click",e=>{
-  const b=e.target.closest("button[data-eedit],button[data-edel],button[data-aedit],button[data-aclose],button[data-adel]");if(!b)return;
-  const k=Object.keys(b.dataset)[0],no=b.dataset[k];
-  const r=(k[0]==="a"?arows:rows).find(x=>x.no===no);if(!r)return;cur=r;
-  if(k==="eedit"){$("deNo").textContent=no;$("deText").value=r.text;$("deErr").textContent="";$("dEmp").showModal()}
-  if(k==="edel")ask(`確定刪除提案 NO ${no}？`,()=>call("DELETE","/api/proposals/"+no));
-  if(k==="aedit"){$("daNo").textContent=no;$("daText").value=r.text||"";$("daCat").value=r.cat||"";$("daJudge").value=r.judge||"";$("daReply").value=r.reply||"";$("daRDate").value=r.rdate||"";$("daBy").value=r.by||"";$("daCDate").value=r.cdate||"";$("daErr").textContent="";$("dAdm").showModal()}
-  if(k==="aclose")ask(`確定將 NO ${no} 結案？（結案日期：${today()}）`,()=>call("POST","/api/admin/proposals/"+no+"/close"));
-  if(k==="adel")ask(`確定刪除提案 NO ${no}？刪除後無法復原。`,()=>call("DELETE","/api/admin/proposals/"+no));
-});
-$("deSave").onclick=async()=>{
-  const t=$("deText").value.trim();if(!t){$("deErr").textContent="內容不可空白";return}
-  try{await call("PUT","/api/proposals/"+cur.no,{text:t});$("dEmp").close();refresh()}catch(err){$("deErr").textContent="儲存失敗："+err.message}
-};
-$("daReply").addEventListener("input",()=>{if($("daReply").value.trim()&&!$("daRDate").value)$("daRDate").value=today()});
-$("daSave").onclick=async()=>{
-  const t=$("daText").value.trim();if(!t){$("daErr").textContent="內容不可空白";return}
-  const d={text:t,cat:$("daCat").value,judge:$("daJudge").value,reply:$("daReply").value.trim(),rdate:$("daRDate").value,by:$("daBy").value.trim(),cdate:$("daCDate").value};
-  try{await call("PUT","/api/admin/proposals/"+cur.no,d);$("dAdm").close();refresh()}catch(err){$("daErr").textContent="儲存失敗："+err.message}
-};
+  function quickCloseCase() {
+    document.getElementById('resp-edit-close-date').value = getTodayString();
+  }
 
-/* 開啟時讀取，之後每 15 秒自動更新（對話框開啟時暫停，避免干擾輸入） */
-render();refresh();
-setInterval(()=>{if(!document.querySelector("dialog[open]")&&!document.hidden)refresh()},15000);
-}
+  async function saveResponderEdit() {
+    const no = document.getElementById('resp-edit-id').value;
+    const data = {
+      content: document.getElementById('resp-edit-content').value.trim(),
+      category: document.getElementById('resp-edit-category').value,
+      responsibility: document.getElementById('resp-edit-responsibility').value,
+      reply: document.getElementById('resp-edit-reply').value.trim(),
+      replyDate: document.getElementById('resp-edit-reply-date').value,
+      replier: document.getElementById('resp-edit-replier').value.trim(),
+      closeDate: document.getElementById('resp-edit-close-date').value
+    };
+    if (!data.content) { alert('建議內容不能為空！'); return; }
+    try {
+      await api('PUT', '/api/admin/proposals/' + no, data);
+      closeModal('modal-responder-edit');
+      refresh();
+    } catch (e) { alert('儲存失敗：' + e.message); }
+  }
+
+  async function quickCloseDirect(no) {
+    if (confirm('確定將此案件標記為今日結案？')) {
+      try { await api('POST', '/api/admin/proposals/' + no + '/close'); refresh(); } catch (e) { alert(e.message); }
+    }
+  }
+
+  function exportCSV() {
+    location.href = '/export.csv?token=' + encodeURIComponent(token);
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  const byNo = (a, b) => String(b.no).localeCompare(String(a.no));
+
+  function renderTables() {
+    // 渲染提案者表格
+    const data = cache.slice().sort(byNo);
+    const propBody = document.getElementById('proposer-table-body');
+    if (data.length === 0) {
+      propBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#718096;">尚無任何建議或反映紀錄。</td></tr>';
+    } else {
+      propBody.innerHTML = data.map(r => {
+        const isClosed = !!r.closeDate;
+        const no = escapeHtml(r.no);
+        return `
+        <tr>
+          <td><strong>${no}</strong></td>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.author)}</td>
+          <td style="white-space:pre-wrap;">${escapeHtml(r.content)}</td>
+          <td style="white-space:pre-wrap;">${r.reply ? escapeHtml(r.reply) : '<span style="color:#a0aec0;">尚無回覆</span>'}${isClosed ? `<br><span class="badge badge-closed">已結案 ${escapeHtml(r.closeDate)}</span>` : ''}</td>
+          <td>
+            ${isClosed ? '<span style="color:#a0aec0;">已結案</span>' : `
+            <button class="btn btn-warning" style="padding:4px 8px;" onclick="openProposerEdit('${no}')">修改</button>
+            <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteByProposer('${no}')">刪除</button>`}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 渲染回覆者表格
+    const adata = adminCache.slice().sort(byNo);
+    const respBody = document.getElementById('responder-table-body');
+    if (adata.length === 0) {
+      respBody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#718096;">目前無案件需要處理。</td></tr>';
+    } else {
+      respBody.innerHTML = adata.map(r => {
+        const isClosed = !!r.closeDate;
+        const no = escapeHtml(r.no);
+        return `
+          <tr>
+            <td><strong>${no}</strong></td>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.author)}</td>
+            <td style="white-space:pre-wrap;">${escapeHtml(r.content)}</td>
+            <td>${escapeHtml(r.category || '-')}</td>
+            <td>${escapeHtml(r.responsibility || '-')}</td>
+            <td style="white-space:pre-wrap;">${escapeHtml(r.reply || '-')}</td>
+            <td>${escapeHtml(r.replyDate || '-')}</td>
+            <td>${escapeHtml(r.replier || '-')}</td>
+            <td>
+              ${isClosed
+                ? `<span class="badge badge-closed">${escapeHtml(r.closeDate)}</span>`
+                : '<span class="badge badge-open">處理中</span>'}
+            </td>
+            <td>
+              <button class="btn btn-primary" style="padding:4px 8px; margin-bottom:3px;" onclick="openResponderEdit('${no}')">審理/修改</button>
+              ${!isClosed ? `<button class="btn btn-success" style="padding:4px 8px; margin-bottom:3px;" onclick="quickCloseDirect('${no}')">結案</button>` : ''}
+              <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteRecord('${no}')">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  window.onload = async function() {
+    renderTables();
+    await refresh();
+    if (isResponderAuth && sessionStorage.getItem('sbRole') === 'responder') switchRole('responder');
+  };
+
+  // 每 15 秒自動更新（編輯視窗開啟時暫停）
+  setInterval(() => {
+    const editing = [...document.querySelectorAll('.modal-overlay')].some(m => m.style.display === 'flex');
+    if (!editing && !document.hidden) refresh();
+  }, 15000);
 </script>
 </body>
 </html>
